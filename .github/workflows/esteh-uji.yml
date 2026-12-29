@@ -30,9 +30,9 @@ jobs:
             echo "$APK_SHA  Esteh-Uji.apk" | sha256sum -c -
             mv Esteh-Uji.apk Esteh-2.apk
             gh release create "$TAG" Esteh-2.apk --prerelease \
-              --target c299b2b8e5f96e6c952ae716cd3aefb7612b6183 \
+              --target "$GITHUB_SHA" \
               --title 'Esteh 2.0.0 · Versi uji Android' \
-              --notes 'Unduh Esteh-2.apk untuk Android 8.0 atau lebih baru. Kini ada filter kategori, pindah varian sekaligus, pembatalan per item atau pesanan, dan laporan per kategori. Bisa dipasang berdampingan dengan Esteh lama. Gunakan ikon folder untuk membuat cadangan JSON dari aplikasi lama lalu pulihkan di Esteh 2 sebelum bertransaksi. Versi uji memakai kunci sementara.'
+              --notes 'Unduh Esteh-2.apk untuk Android 8.0 atau lebih baru. Kini ada filter kategori, pindah varian sekaligus, pembatalan per item atau pesanan, dan laporan per kategori. Bisa dipasang berdampingan dengan Esteh lama. Gunakan ikon folder untuk membuat cadangan JSON dari aplikasi lama lalu pulihkan di Esteh 2 sebelum bertransaksi. Versi uji memakai kunci sementara. Build Android dari c299b2b8e5f96e6c952ae716cd3aefb7612b6183.'
           fi
       - name: Check the public download without GitHub credentials
         run: |
