@@ -76,7 +76,8 @@ fun TransactionDetail(vm: ShopModel, row: Entry, close: () -> Unit, edit: () -> 
                 OutlinedButton({ cancelling = true }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)) {
                     Icon(Icons.Outlined.Block, null, Modifier.size(18.dp))
-                    Text("  Batalkan transaksi")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Batalkan transaksi")
                 }
             }
         }

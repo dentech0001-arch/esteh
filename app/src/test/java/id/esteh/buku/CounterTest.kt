@@ -91,6 +91,7 @@ class CounterTest {
         assertEquals(before.products, vm.book.products)
         assertEquals(income, Summary(vm.book.entries).income)
         assertEquals(2, vm.book.entries.count { it.cancelled() })
+        capture("pembatalan")
         ui.onNodeWithText("Laporan").performClick()
         capture("laporan")
     }

@@ -36,18 +36,16 @@ fun CategoryBar(groups: List<DrinkCategory>, value: Long, all: Boolean = true, s
         if (i >= 0 && state.layoutInfo.visibleItemsInfo.none { it.index == i && it.offset >= 0 &&
                 it.offset + it.size <= state.layoutInfo.viewportEndOffset }) state.scrollToItem(i)
     }
-    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(options, key = { it.id }) { item ->
             val chosen = item.id == value
             val f = flavors[item.style]
             Row(Modifier.clip(CircleShape).background(if (chosen) Green else colors.surface)
                 .border(1.dp, if (chosen) Green else colors.outline.copy(alpha = .21f), CircleShape)
-                .clickable { select(item.id) }.heightIn(min = 44.dp).padding(horizontal = 13.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (item.id == 0L) Icon(Icons.Outlined.GridView, null, Modifier.size(16.dp),
-                    tint = if (chosen) Lime else colors.primary)
-                else Box(Modifier.size(11.dp).background(f.drink, CircleShape))
-                Text(item.name, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                .clickable { select(item.id) }.heightIn(min = 44.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (item.id != 0L) Box(Modifier.size(9.dp).background(f.drink, CircleShape))
+                Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                     color = if (chosen) Color.White else colors.onSurface)
                 if (!all && chosen) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp), tint = Lime)
             }
@@ -101,7 +99,7 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
             Heading("Produk", "${active.size} aktif · ${active.sumOf { it.stock.toLong() }} gelas") {
                 FilledTonalButton({ manage = true }, enabled = !selecting) {
                     Icon(Icons.Outlined.Category, null, Modifier.size(18.dp))
-                    Text(" Kategori")
+                    Spacer(Modifier.width(5.dp)); Text("Kategori")
                 }
             }
             if (book.products.isNotEmpty()) SearchBox(search) { search = it }
@@ -119,7 +117,7 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
                         Hint("${visible.size} varian", Modifier.weight(1f))
                         TextButton({ selecting = true }) {
                             Icon(Icons.Outlined.Checklist, null, Modifier.size(18.dp))
-                            Text(" Pindah kategori")
+                            Spacer(Modifier.width(5.dp)); Text("Pindah kategori")
                         }
                     }
                 }
