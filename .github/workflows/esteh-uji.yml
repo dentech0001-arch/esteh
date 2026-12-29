@@ -1,4 +1,4 @@
-name: Unduhan langsung Esteh 1.0.4
+name: Unduhan langsung Esteh 2.0.0
 on:
   push:
     branches: [main]
@@ -17,8 +17,8 @@ jobs:
       contents: write
     env:
       GH_REPO: dentech0001-arch/esteh
-      TAG: v1.0.4-uji
-      APK_SHA: d887ff4d33198b346aed3020e8c1ccfefc1ae67eb956b721157e850b491ed095
+      TAG: v2.0.0-uji
+      APK_SHA: 30a5726a715da7991a0f33ec4336852fb66c28b06e592ae0ab88ba9888bf2ede
     steps:
       - name: Publish the verified APK from the original build without re-signing
         env:
@@ -26,17 +26,18 @@ jobs:
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh run download 52463347036 --name Esteh-Android
+            gh run download 52469213764 --name Esteh-Android
             echo "$APK_SHA  Esteh-Uji.apk" | sha256sum -c -
-            gh release create "$TAG" Esteh-Uji.apk --prerelease \
-              --target a16dfb5a9109f812841b0708ea78733c5ba138d3 \
-              --title 'Esteh 1.0.4 · Versi uji Android' \
-              --notes 'Unduh Esteh-Uji.apk di bagian Assets. Android 8.0 atau lebih baru. Aplikasi bekerja secara offline. Versi ini memakai kunci uji. Buat cadangan dari ikon folder di Beranda sebelum mengganti versi.'
+            mv Esteh-Uji.apk Esteh-2.apk
+            gh release create "$TAG" Esteh-2.apk --prerelease \
+              --target c299b2b8e5f96e6c952ae716cd3aefb7612b6183 \
+              --title 'Esteh 2.0.0 · Versi uji Android' \
+              --notes 'Unduh Esteh-2.apk untuk Android 8.0 atau lebih baru. Kini ada filter kategori, pindah varian sekaligus, pembatalan per item atau pesanan, dan laporan per kategori. Bisa dipasang berdampingan dengan Esteh lama. Gunakan ikon folder untuk membuat cadangan JSON dari aplikasi lama lalu pulihkan di Esteh 2 sebelum bertransaksi. Versi uji memakai kunci sementara.'
           fi
       - name: Check the public download without GitHub credentials
         run: |
           set -euo pipefail
-          url="https://github.com/$GH_REPO/releases/download/$TAG/Esteh-Uji.apk"
+          url="https://github.com/$GH_REPO/releases/download/$TAG/Esteh-2.apk"
           for attempt in 1 2 3 4 5; do
             if curl --disable -fsSL --max-time 40 "$url" -o public.apk; then
               echo "$APK_SHA  public.apk" | sha256sum -c -
