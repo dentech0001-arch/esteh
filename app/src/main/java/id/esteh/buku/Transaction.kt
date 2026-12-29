@@ -1,5 +1,6 @@
 package id.esteh.buku
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,51 +20,67 @@ fun TransactionDetail(vm: ShopModel, row: Entry, close: () -> Unit, edit: () -> 
     var all by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
     val back = { if (cancelling) cancelling = false else close() }
-    // Keep detail and confirmation in a single window, including when the keyboard opens.
-    AlertDialog(
-        onDismissRequest = back,
-        title = { Text(if (cancelling) "Konfirmasi pembatalan" else "Detail transaksi") },
-        text = {
-            key(cancelling) {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (cancelling) {
-                        if (open.size > 1) {
-                            Segments(listOf("Item ini", "Satu pesanan"), if (all) 1 else 0) { all = it == 1 }
-                        }
-                        CancellationInfo(row, if (all) open else listOf(row))
-                        OutlinedTextField(reason, { reason = it.take(150) }, label = { Text("Alasan (opsional)") },
-                            placeholder = { Text("Misalnya, salah input") }, maxLines = 4)
-                        Hint("Catatan tetap ada di riwayat. Pembatalan tidak bisa diurungkan.")
-                    } else {
-                        ReceiptInfo(row, open)
-                        if (!row.cancelled()) {
-                            OutlinedButton({ cancelling = true }, Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)) {
-                                Icon(Icons.Outlined.Block, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Batalkan transaksi")
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(back) { Icon(Icons.Outlined.ChevronLeft, "Kembali") }
+            Label(if (cancelling) "Konfirmasi pembatalan" else "Detail transaksi")
+        }
+        Spacer(Modifier.height(14.dp))
+        key(cancelling) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (cancelling) {
+                    if (open.size > 1) {
+                        Segments(listOf("Item ini", "Satu pesanan"), if (all) 1 else 0) { all = it == 1 }
+                    }
+                    Tile { CancellationInfo(row, if (all) open else listOf(row)) }
+                    Tile {
+                        Label("Alasan pembatalan")
+                        Hint("Opsional. Pilih alasan atau tulis sendiri.")
+                        val options = listOf("Salah input", "Pembeli batal", "Transaksi ganda", "Alasan lain")
+                        var selection by remember { mutableStateOf(options.firstOrNull { it == reason }
+                            ?: if (reason.isNotEmpty()) "Alasan lain" else "") }
+                        options.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { option ->
+                                    FilterChip(selection == option, {
+                                        selection = if (selection == option) "" else option
+                                        reason = if (selection == "Alasan lain") "" else selection
+                                    }, label = { Text(option) })
+                                }
                             }
+                        }
+                        if (selection == "Alasan lain") OutlinedTextField(reason,
+                            { reason = it.take(150) }, label = { Text("Tulis alasan") }, maxLines = 4)
+                    }
+                    Hint("Catatan tetap ada di riwayat. Pembatalan tidak bisa diurungkan.")
+                } else {
+                    Tile { ReceiptInfo(row, open) }
+                    if (!row.cancelled()) {
+                        Primary("Edit catatan", Icons.Outlined.Edit, click = edit)
+                        OutlinedButton({ cancelling = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)) {
+                            Icon(Icons.Outlined.Block, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Batalkan transaksi")
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            if (!cancelling) Button(close) { Text("Tutup") }
-            else Button({
+        }
+        if (cancelling) {
+            Button({
                 val cancelAll = all
                 val explanation = reason
                 vm.runTask("Transaksi dibatalkan", close) { cancel(row.id, cancelAll, explanation) }
-            }, enabled = !vm.busy, colors = ButtonDefaults.buttonColors(containerColor = colors.error)) {
-                Text("Ya, batalkan")
+            }, enabled = !vm.busy, colors = ButtonDefaults.buttonColors(containerColor = colors.error),
+                shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                Text("Ya, batalkan", fontWeight = FontWeight.Bold)
             }
-        },
-        dismissButton = {
-            if (cancelling) TextButton(back) { Text("Kembali") }
-            else if (!row.cancelled()) TextButton(edit) { Text("Edit catatan") }
-        }
-    )
+        } else TextButton(close, Modifier.fillMaxWidth()) { Text("Tutup") }
+    }
 }
 
 @Composable

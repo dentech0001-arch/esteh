@@ -143,7 +143,7 @@ fun App(vm: ShopModel) {
     val book = vm.book
     val pages = key(vm.restoreCount) { rememberSaveableStateHolder() }
     Scaffold(bottomBar = {
-        NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
+        if (modal != "detail") NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
             labels.forEachIndexed { i, label ->
                 NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icons[i], null) },
                     label = { Text(label, maxLines = 1) })
@@ -151,7 +151,9 @@ fun App(vm: ShopModel) {
         }
     }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().imePadding()) {
-            pages.SaveableStateProvider(tab) {
+            if (modal == "detail") {
+                TransactionDetail(vm, requireNotNull(row), close) { modal = "entry" }
+            } else pages.SaveableStateProvider(tab) {
                 when (tab) {
                     0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
                     1 -> Checkout(vm, today) { tab = 2 }
@@ -167,7 +169,6 @@ fun App(vm: ShopModel) {
         }
     }
     when (modal) {
-        "detail" -> TransactionDetail(vm, requireNotNull(row), close) { modal = "entry" }
         "stock" -> StockForm(vm, requireNotNull(product), close)
         "entry", INCOME, EXPENSE -> EntryForm(vm, row, row?.type ?: modal, cashDay, close) {
             modal = "delete"
