@@ -1,0 +1,48 @@
+name: Unduhan langsung Esteh 1.0.4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/esteh-uji.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'dentech0001-arch/esteh' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_REPO: dentech0001-arch/esteh
+      TAG: v1.0.4-uji
+      APK_SHA: d887ff4d33198b346aed3020e8c1ccfefc1ae67eb956b721157e850b491ed095
+    steps:
+      - name: Publish the verified APK from the original build without re-signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh run download 52463347036 --name Esteh-Android
+            echo "$APK_SHA  Esteh-Uji.apk" | sha256sum -c -
+            gh release create "$TAG" Esteh-Uji.apk --prerelease \
+              --target a16dfb5a9109f812841b0708ea78733c5ba138d3 \
+              --title 'Esteh 1.0.4 · Versi uji Android' \
+              --notes 'Unduh Esteh-Uji.apk di bagian Assets. Android 8.0 atau lebih baru. Aplikasi bekerja secara offline. Versi ini memakai kunci uji. Buat cadangan dari ikon folder di Beranda sebelum mengganti versi.'
+          fi
+      - name: Check the public download without GitHub credentials
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GH_REPO/releases/download/$TAG/Esteh-Uji.apk"
+          for attempt in 1 2 3 4 5; do
+            if curl --disable -fsSL --max-time 40 "$url" -o public.apk; then
+              echo "$APK_SHA  public.apk" | sha256sum -c -
+              echo "$url"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
