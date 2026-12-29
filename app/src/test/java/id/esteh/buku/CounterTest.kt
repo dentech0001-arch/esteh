@@ -3,7 +3,7 @@ package id.esteh.buku
 import android.graphics.Bitmap
 import android.os.Looper
 import org.robolectric.Shadows.shadowOf
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Canvas
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -35,9 +35,16 @@ class CounterTest {
     private fun capture(name: String) {
         ui.waitForIdle()
         val dir = File("build/preview").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use {
-            ui.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        val bitmap = ui.runOnIdle {
+            val root = ui.activity.window.decorView
+            Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also {
+                root.draw(Canvas(it))
+            }
         }
+        File(dir, "$name.png").outputStream().use {
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+        bitmap.recycle()
     }
 
     @Test fun checkoutAcrossCategoriesAndCancelFromHistory() {
@@ -76,7 +83,7 @@ class CounterTest {
         assertEquals(income + 11000, Summary(vm.book.entries).income)
         ui.onNodeWithText("Kas").performClick()
         capture("kas")
-        ui.onAllNodesWithText("Teh Original")[0].performScrollTo().performClick()
+        ui.onAllNodesWithText("Teh Original")[0].performClick()
         ui.onNodeWithText("Batalkan transaksi").performClick()
         ui.onNodeWithText("Satu pesanan").performClick()
         ui.onNodeWithText("Ya, batalkan").performClick()
