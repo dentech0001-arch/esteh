@@ -36,13 +36,13 @@ fun CategoryBar(groups: List<DrinkCategory>, value: Long, all: Boolean = true, s
         if (i >= 0 && state.layoutInfo.visibleItemsInfo.none { it.index == i && it.offset >= 0 &&
                 it.offset + it.size <= state.layoutInfo.viewportEndOffset }) state.scrollToItem(i)
     }
-    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         items(options, key = { it.id }) { item ->
             val chosen = item.id == value
             val f = flavors[item.style]
             Row(Modifier.clip(CircleShape).background(if (chosen) Green else colors.surface)
                 .border(1.dp, if (chosen) Green else colors.outline.copy(alpha = .21f), CircleShape)
-                .clickable { select(item.id) }.heightIn(min = 44.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                .clickable { select(item.id) }.heightIn(min = 44.dp).padding(horizontal = 7.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (item.id != 0L) Box(Modifier.size(9.dp).background(f.drink, CircleShape))
                 Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp,
