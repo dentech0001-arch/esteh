@@ -1,6 +1,8 @@
 package id.esteh.buku
 
 import android.graphics.Bitmap
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -21,6 +23,15 @@ import java.time.LocalDate
 class CounterTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    // Robolectric pauses Android's main looper while IO workers post Room results.
+    private fun awaitDatabase(vm: ShopModel) {
+        ui.waitUntil(15000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            !vm.busy
+        }
+        ui.waitForIdle()
+    }
+
     private fun capture(name: String) {
         ui.waitForIdle()
         val dir = File("build/preview").apply { mkdirs() }
@@ -31,7 +42,7 @@ class CounterTest {
 
     @Test fun checkoutAcrossCategoriesAndCancelFromHistory() {
         val vm = ViewModelProvider(ui.activity)[ShopModel::class.java]
-        ui.waitUntil(15000) { !vm.busy }
+        awaitDatabase(vm)
         val today = LocalDate.now()
         ui.runOnIdle {
             vm.runTask {
@@ -46,7 +57,8 @@ class CounterTest {
                 record(Entry(day = today.toString(), type = EXPENSE, label = "Gula", price = 10000))
             }
         }
-        ui.waitUntil(15000) { !vm.busy }
+        awaitDatabase(vm)
+        assertEquals(4, vm.book.products.size)
         val before = vm.book
         val income = Summary(before.entries).income
         capture("beranda")
@@ -60,15 +72,15 @@ class CounterTest {
         ui.onNodeWithContentDescription("Tambah Kopi Susu").performClick()
         ui.onNodeWithText("Cek · 2 gelas").performClick()
         ui.onNodeWithText("Simpan").performClick()
-        ui.waitUntil(15000) { !vm.busy }
+        awaitDatabase(vm)
         assertEquals(income + 11000, Summary(vm.book.entries).income)
         ui.onNodeWithText("Kas").performClick()
         capture("kas")
-        ui.onAllNodesWithText("Teh Original")[0].performClick()
+        ui.onAllNodesWithText("Teh Original")[0].performScrollTo().performClick()
         ui.onNodeWithText("Batalkan transaksi").performClick()
         ui.onNodeWithText("Satu pesanan").performClick()
         ui.onNodeWithText("Ya, batalkan").performClick()
-        ui.waitUntil(15000) { !vm.busy }
+        awaitDatabase(vm)
         assertEquals(before.products, vm.book.products)
         assertEquals(income, Summary(vm.book.entries).income)
         assertEquals(2, vm.book.entries.count { it.cancelled() })

@@ -39,14 +39,14 @@ fun DrinkArt(style: Int, modifier: Modifier = Modifier) {
             rotate(8f, Offset(50f, 50f)) {
                 val cup = Path().apply {
                     moveTo(21f, 29f); lineTo(79f, 29f); lineTo(72f, 82f)
-                    quadraticBezierTo(71f, 90f, 63f, 90f); lineTo(37f, 90f)
-                    quadraticBezierTo(29f, 90f, 28f, 82f); close()
+                    quadraticTo(71f, 90f, 63f, 90f); lineTo(37f, 90f)
+                    quadraticTo(29f, 90f, 28f, 82f); close()
                 }
                 drawPath(cup, cream)
                 val liquid = Path().apply {
                     moveTo(25f, 38f); cubicTo(43f, 33f, 53f, 45f, 75f, 36f)
-                    lineTo(69f, 82f); quadraticBezierTo(68f, 87f, 62f, 87f)
-                    lineTo(38f, 87f); quadraticBezierTo(32f, 87f, 31f, 82f); close()
+                    lineTo(69f, 82f); quadraticTo(68f, 87f, 62f, 87f)
+                    lineTo(38f, 87f); quadraticTo(32f, 87f, 31f, 82f); close()
                 }
                 drawPath(liquid, Brush.verticalGradient(listOf(f.drink, f.base), 35f, 87f))
                 rotate(16f, Offset(62f, 22f)) {

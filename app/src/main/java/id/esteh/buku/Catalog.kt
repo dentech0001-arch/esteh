@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -159,7 +160,7 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
             }
         }
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            if (selecting) Primary("Pindahkan ${chosen.size} produk", Icons.Outlined.DriveFileMove,
+            if (selecting) Primary("Pindahkan ${chosen.size} produk", Icons.AutoMirrored.Outlined.DriveFileMove,
                 chosen.isNotEmpty()) { move = true }
             else Primary("Tambah produk", Icons.Outlined.Add) { product = null; form = true }
         }
