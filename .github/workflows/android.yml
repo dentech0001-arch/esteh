@@ -1,0 +1,56 @@
+name: Esteh APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Install Android SDK 35
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and test
+        run: gradle --stacktrace assembleDebug testDebugUnitTest
+      - name: Sign with private key when configured
+        env:
+          KEYSTORE: ${{ secrets.ESTEH_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ESTEH_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ESTEH_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ESTEH_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            umask 077
+            export STORE_FILE="$RUNNER_TEMP/esteh.jks"
+            trap 'rm -f "$STORE_FILE"' EXIT
+            printf '%s' "$KEYSTORE" | base64 --decode > "$STORE_FILE"
+            gradle --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk Esteh.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk Esteh-Uji.apk
+            echo "::warning::APK uji memakai kunci sementara. Cadangkan data sebelum berganti versi."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Esteh-Android
+          path: Esteh*.apk
+          if-no-files-found: error
