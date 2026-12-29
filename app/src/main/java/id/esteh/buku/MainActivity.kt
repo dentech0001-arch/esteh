@@ -12,15 +12,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,26 +32,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         enableEdgeToEdge()
         setContent {
-            val theme = if (isSystemInDarkTheme()) darkColorScheme(
-                primary = Color(0xFF91DBC0), primaryContainer = Color(0xFF135743),
-                onPrimaryContainer = Color(0xFFE0FFF1), secondaryContainer = Color(0xFF285844),
-                onSecondaryContainer = Color.White, surface = Color(0xFF19251F),
-                background = Color(0xFF101914), surfaceVariant = Color(0xFF273831),
-                onSurfaceVariant = Color(0xFFBDCFC5)
-            ) else lightColorScheme(
-                primary = Green, onPrimary = Color.White, primaryContainer = Mint,
-                onPrimaryContainer = Green, secondaryContainer = Mint, onSecondaryContainer = Green,
-                surface = Color.White, background = Color(0xFFF6F7F1),
-                onSurface = Color(0xFF192F28), onBackground = Color(0xFF192F28),
-                surfaceVariant = Color(0xFFEFF3EC), onSurfaceVariant = Color(0xFF52675E)
-            )
-            MaterialTheme(colorScheme = theme) { App(vm) }
+            EstehTheme { App(vm) }
         }
     }
 }
 
+@Composable
+fun EstehTheme(content: @Composable () -> Unit) {
+    val theme = if (isSystemInDarkTheme()) darkColorScheme(
+        primary = Color(0xFF91E4C8), onPrimary = Color(0xFF002E26),
+        primaryContainer = Color(0xFF145546), onPrimaryContainer = Color(0xFFD0FDE9),
+        secondaryContainer = Color(0xFF24493E), onSecondaryContainer = Mint,
+        surface = Color(0xFF192923), background = Color(0xFF101B18),
+        surfaceVariant = Color(0xFF283C35), onSurfaceVariant = Color(0xFFB8CCC2),
+        surfaceContainerHigh = Color(0xFF1D302A),
+        errorContainer = Color(0xFF662735), onErrorContainer = Color(0xFFFFD7E0)
+    ) else lightColorScheme(
+        primary = Green, onPrimary = Color.White, primaryContainer = Mint,
+        onPrimaryContainer = Color(0xFF004C3D), secondaryContainer = Color(0xFFD9F5E7),
+        onSecondaryContainer = Green, surface = Color.White, background = Color(0xFFF4F7F3),
+        onSurface = Color(0xFF132D27), onBackground = Color(0xFF132D27),
+        surfaceVariant = Color(0xFFE6EEE9), onSurfaceVariant = Color(0xFF536962),
+        surfaceContainerHigh = Color.White, error = Color(0xFFAE2946),
+        errorContainer = Color(0xFFFFE3E8), onErrorContainer = Color(0xFF90223B)
+    )
+    MaterialTheme(colorScheme = theme, content = content)
+}
+
 class ShopModel(app: Application) : AndroidViewModel(app) {
-    private val db = Room.databaseBuilder(app, EstehDb::class.java, "esteh.db").build()
+    private val db = Room.databaseBuilder(app, EstehDb::class.java, "esteh.db").addMigrations(MIGRATION_1_2).build()
     private val dao = db.ledger()
     private val resolver = app.contentResolver
     var book by mutableStateOf(Book())
@@ -61,6 +68,7 @@ class ShopModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
         private set
     var pending by mutableStateOf<Book?>(null)
+    var restoreCount by mutableIntStateOf(0)
     var exportMonth = YearMonth.now()
     init { runTask { } }
 
@@ -131,9 +139,9 @@ fun App(vm: ShopModel) {
     val icons = listOf(Icons.Outlined.Home, Icons.Outlined.ShoppingBag, Icons.Outlined.Inventory2,
         Icons.Outlined.AccountBalanceWallet, Icons.Outlined.BarChart)
     val close = { modal = "" }
-    val editProduct: (Product?) -> Unit = { product = it; modal = "product" }
-    val editEntry: (Entry) -> Unit = { row = it; modal = "entry" }
+    val editEntry: (Entry) -> Unit = { row = it; modal = "detail" }
     val book = vm.book
+    val pages = key(vm.restoreCount) { rememberSaveableStateHolder() }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
             labels.forEachIndexed { i, label ->
@@ -143,21 +151,23 @@ fun App(vm: ShopModel) {
         }
     }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().imePadding()) {
-            when (tab) {
-                0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
-                1 -> Checkout(vm, today) { tab = 2 }
-                2 -> Catalog(book, editProduct) { product = it; modal = "stock" }
-                3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry)
-                4 -> Reports(book, month, { monthString = it.toString() }, editEntry) {
-                    vm.exportMonth = month
-                    csv.launch("Esteh-$month.csv")
+            pages.SaveableStateProvider(tab) {
+                when (tab) {
+                    0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
+                    1 -> Checkout(vm, today) { tab = 2 }
+                    2 -> Catalog(vm) { product = it; modal = "stock" }
+                    3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry)
+                    4 -> Reports(book, month, { monthString = it.toString() }, editEntry) {
+                        vm.exportMonth = month
+                        csv.launch("Esteh-$month.csv")
+                    }
                 }
             }
             if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }
     when (modal) {
-        "product" -> ProductForm(vm, product, close)
+        "detail" -> TransactionDetail(vm, requireNotNull(row), close) { modal = "entry" }
         "stock" -> StockForm(vm, requireNotNull(product), close)
         "entry", INCOME, EXPENSE -> EntryForm(vm, row, row?.type ?: modal, cashDay, close) {
             modal = "delete"
@@ -168,7 +178,7 @@ fun App(vm: ShopModel) {
         "data" -> AlertDialog(onDismissRequest = close, title = { Text("Cadangan lokal") },
             text = {
                 Column {
-                    Text("Simpan semua produk, stok, dan transaksi ke berkas JSON pribadi sebelum mengganti HP atau memasang versi baru.")
+                    Text("Simpan kategori, produk, stok, dan transaksi di HP. Untuk pindah dari Esteh lama, pilih berkas cadangan JSON dari aplikasi itu.")
                     Spacer(Modifier.height(12.dp))
                     TextButton(onClick = { close(); backup.launch("Cadangan-Esteh-$today.json") }) {
                         Text("Buat cadangan")
@@ -179,8 +189,8 @@ fun App(vm: ShopModel) {
     }
     vm.pending?.let { data ->
         val dismiss = { vm.pending = null }
-        Confirm("Ganti seluruh data?", "Cadangan berisi ${data.products.size} produk dan ${data.entries.size} catatan. Data saat ini akan diganti dan tidak bisa dikembalikan tanpa cadangan.", "Pulihkan", dismiss) {
-            vm.runTask("Cadangan dipulihkan", dismiss) { restore(data) }
+        Confirm("Ganti seluruh data?", "Cadangan berisi ${data.products.size} produk, ${data.categories.size} kategori, dan ${data.entries.size} catatan. Data saat ini akan diganti dan tidak bisa dikembalikan tanpa cadangan.", "Pulihkan", dismiss) {
+            vm.runTask("Cadangan dipulihkan", { dismiss(); vm.restoreCount++; tab = 0 }) { restore(data) }
         }
     }
 }

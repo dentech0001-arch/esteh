@@ -28,19 +28,21 @@ private fun NumberBox(label: String, value: String, max: Int = 9, update: (Strin
 }
 
 @Composable
-fun ProductForm(vm: ShopModel, old: Product?, close: () -> Unit) {
+fun ProductForm(vm: ShopModel, old: Product?, initial: Long, finish: (Product?) -> Unit) {
+    var category by remember { mutableLongStateOf(old?.categoryId ?: initial) }
     var name by remember { mutableStateOf(old?.name.orEmpty()) }
     var price by remember { mutableStateOf(old?.price?.toString().orEmpty()) }
     var cost by remember { mutableStateOf(old?.cost?.toString().orEmpty()) }
     var stock by remember { mutableStateOf(old?.stock?.toString().orEmpty()) }
     var active by remember { mutableStateOf(old?.active ?: true) }
-    Form(if (old == null) "Tambah produk" else "Ubah produk", close,
+    Form(if (old == null) "Tambah produk" else "Ubah produk", { finish(null) },
         !vm.busy && name.isNotBlank() && (price.toLongOrNull() ?: 0) > 0 && stock.isNotEmpty(), {
             val item = Product(old?.id ?: 0, name.trim(), price.toLong(), cost.toLongOrNull() ?: 0,
-                stock.toInt(), active)
-            vm.runTask("Produk disimpan", close) { save(item) }
+                stock.toInt(), active, category)
+            vm.runTask("Produk disimpan", { finish(item) }) { save(item) }
         }) {
-        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Nama produk") }, singleLine = true)
+        CategoryPicker(vm.book.categories, category) { category = it }
+        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Nama varian") }, singleLine = true)
         NumberBox("Harga jual (Rp)", price) { price = it }
         NumberBox("Modal per gelas (Rp)", cost) { cost = it }
         NumberBox("Stok tersedia (gelas)", stock, 6) { stock = it }
@@ -86,6 +88,7 @@ fun EntryForm(vm: ShopModel, old: Entry?, type: String, defaultDay: LocalDate, c
         DateButton(date) { date = it }
         if (sale) {
             Label(label)
+            Hint(old!!.category)
             Hint("${money(old!!.price)} per gelas. Stok akan disesuaikan otomatis.")
             NumberBox("Jumlah gelas", value, 6) { value = it }
             Label(money(old!!.price * num))

@@ -36,6 +36,14 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build and test
         run: gradle --stacktrace assembleDebug testDebugUnitTest
+      - name: Upload UI test captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Esteh-Preview
+          path: app/build/preview/*.png
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Sign with private key when configured
         env:
           KEYSTORE: ${{ secrets.ESTEH_KEYSTORE_BASE64 }}
