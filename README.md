@@ -1,13 +1,12 @@
 # Esteh
 
-Aplikasi kasir dan pembukuan es teh untuk satu HP Android 8.0 atau lebih baru. Kotlin, Jetpack Compose dan Room. Aplikasi tidak meminta izin internet. Produk, stok dan transaksi disimpan di HP. Repo ini hanya untuk kode aplikasi.
+Aplikasi kasir dan pembukuan es teh untuk satu HP Android 8.0 atau lebih baru. Kotlin, Jetpack Compose dan Room. Aplikasi tidak meminta izin internet. Produk, stok dan transaksi disimpan di HP. Data usaha tidak dikirim ke GitHub.
 
 ## Pasang dari HP
 
-1. Masuk ke GitHub melalui browser HP. Buka [Esteh APK](https://github.com/dentech0001-arch/esteh/actions/workflows/android.yml).
-2. Pilih proses terbaru dengan tanda centang hijau. Jika perlu membuat ulang, tekan **Run workflow**, pilih **main**, lalu **Run workflow**.
-3. Di bagian **Artifacts**, unduh **Esteh-Android** dan ekstrak ZIP di aplikasi File.
-4. Buka APK di dalamnya. Periksa asal berkas sebelum mengizinkan pemasangan. Gunakan penyimpanan perangkat untuk menyimpan ekspor saat offline.
+[**Unduh Esteh-Uji.apk langsung (15,8 MB)**](https://github.com/dentech0001-arch/esteh/releases/download/v1.0.4-uji/Esteh-Uji.apk)
+
+Buka tautan di Chrome lalu ketuk berkas yang sudah diunduh dan pilih **Instal**. Jika unduhan tidak dimulai, buka [halaman versi uji](https://github.com/dentech0001-arch/esteh/releases/tag/v1.0.4-uji) lalu pilih **Assets → Esteh-Uji.apk**. Tidak perlu login atau mengekstrak ZIP.
 
 **Sebelum update**, buat cadangan di Beranda melalui ikon folder. Jika konfigurasi kunci rilis belum tersedia, hasilnya adalah `Esteh-Uji.apk` dengan kunci sementara. Versi uji berbeda bisa memerlukan instalasi ulang yang menghapus data aplikasi. Pastikan cadangan tersimpan di luar folder data aplikasi sebelum mencopot versi lama.
 
