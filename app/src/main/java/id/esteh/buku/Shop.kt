@@ -10,7 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.text.font.FontWeight.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
@@ -39,7 +39,7 @@ fun Catalog(book: Book, edit: (Product?) -> Unit, restock: (Product) -> Unit) {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (p.active) "Stok ${p.stock} gelas" else "Nonaktif · ${p.stock} gelas",
-                        Modifier.weight(1f), fontWeight = Bold,
+                        Modifier.weight(1f), fontWeight = FontWeight.Bold,
                         color = if (p.stock <= 5 && p.active) colors.error else colors.primary)
                     TextButton({ restock(p) }) { Text("+ Tambah stok") }
                 }
@@ -102,11 +102,11 @@ fun Checkout(vm: ShopModel, today: LocalDate, products: () -> Unit) {
                                 Hint(money(p.price))
                             }
                             Text(if (p.stock == 0) "Habis" else "Stok ${p.stock}",
-                                color = if (p.stock <= 5) colors.error else colors.primary, fontWeight = Bold)
+                                color = if (p.stock <= 5) colors.error else colors.primary, fontWeight = FontWeight.Bold)
                         }
                         if (recap) Hint("Tercatat ${sold[p.id] ?: 0} gelas · Tambahkan di bawah")
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(money(qty * p.price), Modifier.weight(1f), fontWeight = SemiBold)
+                            Text(money(qty * p.price), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                             IconButton({ setQty(qty - 1) }, enabled = qty > 0) {
                                 Icon(Icons.Outlined.Remove, "Kurangi ${p.name}")
                             }

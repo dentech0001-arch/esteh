@@ -54,6 +54,17 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk Esteh-Uji.apk
             echo "::warning::APK uji memakai kunci sementara. Cadangkan data sebelum berganti versi."
           fi
+      - name: Verify APK signature and offline manifest
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose Esteh*.apk
+          "$tools/aapt" dump permissions Esteh*.apk > permissions.txt
+          cat permissions.txt
+          if grep -q android.permission.INTERNET permissions.txt; then
+            echo "::error::Unexpected internet permission"
+            exit 1
+          fi
+          sha256sum Esteh*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Esteh-Android

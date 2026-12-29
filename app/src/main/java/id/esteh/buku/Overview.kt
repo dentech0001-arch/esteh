@@ -11,7 +11,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.*
 
@@ -24,7 +24,7 @@ fun Home(book: Book, day: LocalDate, go: (Int) -> Unit, edit: (Entry) -> Unit, d
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(painterResource(R.drawable.esteh), null, Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)))
                 Column(Modifier.weight(1f)) {
-                    Text("Esteh", fontSize = 25.sp, fontWeight = ExtraBold, letterSpacing = (-1).sp)
+                    Text("Esteh", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
                     Hint(day.pretty("EEEE, d MMM yyyy"))
                 }
                 IconButton(data) { Icon(Icons.Outlined.FolderOpen, "Cadangan dan pemulihan") }
@@ -135,7 +135,7 @@ fun Reports(book: Book, period: YearMonth, change: (YearMonth) -> Unit, edit: (E
                 summary.ranking.forEach { (name, count) ->
                     Row {
                         Text(name, Modifier.weight(1f))
-                        Text("$count gelas", fontWeight = SemiBold)
+                        Text("$count gelas", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

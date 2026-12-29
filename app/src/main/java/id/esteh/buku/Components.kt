@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import java.text.NumberFormat
@@ -35,7 +35,7 @@ fun YearMonth.pretty() = atDay(1).pretty("MMMM yyyy")
 fun Heading(title: String, subtitle: String, action: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 28.sp, fontWeight = Bold, letterSpacing = (-1).sp)
+            Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
             Hint(subtitle)
         }
         action()
@@ -46,7 +46,7 @@ fun Heading(title: String, subtitle: String, action: @Composable () -> Unit = {}
 fun Hint(value: String) = Text(value, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
 
 @Composable
-fun Label(value: String) = Text(value, fontSize = 17.sp, fontWeight = Bold)
+fun Label(value: String) = Text(value, fontSize = 17.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 fun Tile(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -66,7 +66,7 @@ fun Primary(label: String, icon: ImageVector, enabled: Boolean = true, click: ()
         shape = RoundedCornerShape(16.dp)) {
         Icon(icon, null, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, fontWeight = Bold)
+        Text(label, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -83,7 +83,7 @@ fun TotalCard(prefix: String, summary: Summary) {
     Column(Modifier.fillMaxWidth().background(Green, RoundedCornerShape(26.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(prefix, color = Mint, fontSize = 14.sp)
-        Text(money(summary.net), color = Color.White, fontSize = 32.sp, fontWeight = Bold, lineHeight = 36.sp)
+        Text(money(summary.net), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color.White.copy(alpha = 0.2f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Masuk" to summary.income, "Keluar" to summary.outgoing).forEachIndexed { i, pair ->
@@ -94,7 +94,7 @@ fun TotalCard(prefix: String, summary: Summary) {
                             null, Modifier.size(16.dp), tint = tone)
                         Text(" " + pair.first, fontSize = 13.sp, color = tone)
                     }
-                    Text(money(pair.second), color = Color.White, fontSize = 16.sp, fontWeight = SemiBold)
+                    Text(money(pair.second), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -114,13 +114,13 @@ fun LazyListScope.history(rows: List<Entry>, edit: (Entry) -> Unit) {
                 else -> Icons.Outlined.SouthWest
             }, expense)
             Column(Modifier.weight(1f)) {
-                Text(e.label, fontWeight = SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(e.label, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Hint(LocalDate.parse(e.day).pretty("d MMM") + " · " +
                     if (e.type == SALE) "${e.qty} gelas" else e.type)
                 if (e.note.isNotBlank()) Hint(e.note)
             }
             Text((if (expense) "−" else "+") + money(e.amount()),
-                color = if (expense) colors.error else colors.primary, fontWeight = Bold,
+                color = if (expense) colors.error else colors.primary, fontWeight = FontWeight.Bold,
                 modifier = Modifier.widthIn(max = 150.dp), fontSize = 14.sp)
         }
     }
