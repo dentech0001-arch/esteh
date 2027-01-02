@@ -150,12 +150,17 @@ fun SaleCard(p: Product, group: DrinkCategory, qty: Int, sold: Long?, enter: () 
         .clickable(enabled = p.stock > 0, onClick = enter).padding(9.dp)) {
         Box(Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(15.dp))
             .background(Brush.linearGradient(listOf(f.light, f.drink.copy(alpha = .65f))))) {
-            Box(Modifier.align(Alignment.CenterEnd).offset(18.dp, 12.dp).size(94.dp)
-                .background(Color.White.copy(alpha = .32f), CircleShape))
-            DrinkArt(group.style, Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(76.dp))
-            Column(Modifier.align(Alignment.TopStart).padding(7.dp).fillMaxWidth(.56f)) {
-                Text(group.name, color = f.ink, fontSize = 12.sp, lineHeight = 15.sp,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (p.photo.isNotEmpty()) {
+                ProductPicture(p.photo, group.style, Modifier.fillMaxSize())
+                Box(Modifier.padding(6.dp)) { Pill(group.name, f.light, f.ink) }
+            } else {
+                Box(Modifier.align(Alignment.CenterEnd).offset(18.dp, 12.dp).size(94.dp)
+                    .background(Color.White.copy(alpha = .32f), CircleShape))
+                DrinkArt(group.style, Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).size(76.dp))
+                Column(Modifier.align(Alignment.TopStart).padding(7.dp).fillMaxWidth(.56f)) {
+                    Text(group.name, color = f.ink, fontSize = 12.sp, lineHeight = 15.sp,
+                        fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         Column(Modifier.padding(start = 3.dp, end = 3.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

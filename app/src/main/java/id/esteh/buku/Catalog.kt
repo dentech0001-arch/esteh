@@ -3,6 +3,7 @@ package id.esteh.buku
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
@@ -88,18 +89,27 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
     var selecting by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf(setOf<Long>()) }
     var move by remember { mutableStateOf(false) }
+    val archiveCount = book.products.count { it.archived }
+    var archive by rememberSaveable { mutableStateOf(false) }
+    val inArchive = archive && archiveCount > 0
     val visible = book.products.filter {
-        (category == 0L || it.categoryId == category) && it.name.contains(search.trim(), true)
+        it.archived == inArchive && (category == 0L || it.categoryId == category) &&
+            it.name.contains(search.trim(), true)
     }
     val stop = { chosen = emptySet<Long>(); selecting = false; move = false }
     fun toggle(id: Long) { chosen = if (id in chosen) chosen - id else chosen + id }
+    val grid = rememberLazyGridState()
+    LaunchedEffect(search, category, inArchive) { grid.scrollToItem(0) }
+    val tiled = vm.grid && !selecting
     Column {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Heading("Produk", "${active.size} aktif · ${active.sumOf { it.stock.toLong() }} gelas") {
+            Heading(if (inArchive) "Arsip" else "Produk",
+                if (inArchive) "$archiveCount produk tersimpan" else "${active.size} aktif · ${active.sumOf { it.stock.toLong() }} gelas") {
                 FilledTonalButton({ manage = true }, enabled = !selecting) {
                     Icon(Icons.Outlined.Category, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(5.dp)); Text("Kategori")
+                    Spacer(Modifier.width(5.dp))
+                    Text("Kategori")
                 }
             }
             if (book.products.isNotEmpty()) SearchBox(search) { search = it }
@@ -114,19 +124,39 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
                         Spacer(Modifier.weight(1f))
                         TextButton(stop) { Text("Selesai") }
                     } else {
-                        Hint("${visible.size} varian", Modifier.weight(1f))
-                        TextButton({ selecting = true }) {
+                        if (archiveCount > 0) TextButton({
+                            archive = !inArchive
+                            category = 0L
+                            search = ""
+                        }) {
+                            Icon(if (inArchive) Icons.Outlined.ChevronLeft else Icons.Outlined.Archive,
+                                null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (inArchive) "Kembali" else "Arsip ($archiveCount)")
+                        } else Hint("${visible.size} varian")
+                        Spacer(Modifier.weight(1f))
+                        if (!inArchive) TextButton({ selecting = true }) {
                             Icon(Icons.Outlined.Checklist, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(5.dp)); Text("Pindah kategori")
+                            Spacer(Modifier.width(5.dp))
+                            Text("Pindah kategori")
+                        }
+                        IconButton(vm::toggleGrid) {
+                            if (tiled) Icon(Icons.Outlined.ViewList, "Tampilan daftar", tint = colors.primary)
+                            else Icon(Icons.Outlined.GridView, "Tampilan kisi", tint = colors.primary)
                         }
                     }
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+        LazyVerticalGrid(if (tiled) GridCells.Adaptive(145.dp) else GridCells.Fixed(1),
+            state = grid, modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (visible.isEmpty()) item {
+            if (inArchive) item(span = { GridItemSpan(maxLineSpan) }) {
+                Hint("Ketuk produk untuk memulihkannya. Riwayat penjualan tetap tersimpan.")
+            }
+            if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 Tile {
                     Label(if (search.isEmpty()) "Belum ada varian" else "Varian tidak ditemukan")
                     Hint(if (search.isEmpty()) "Tambah produk atau pilih kategori lain." else "Coba kata lain atau pilih Semua.")
@@ -136,23 +166,40 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
                 val group = book.category(p.categoryId)
                 val f = flavors[group.style]
                 val onClick = { if (selecting) toggle(p.id) else { product = p; form = true } }
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp))
+                val card = Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp))
                     .background(if (p.id in chosen) colors.primaryContainer else colors.surface)
-                    .clickable(onClick = onClick).padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Cup(group.style, 57.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Pill(group.name, f.light, f.ink)
-                        Label(p.name)
-                        Text(money(p.price), fontSize = 15.sp, color = colors.primary, fontWeight = FontWeight.Bold)
-                        Text(if (p.active) "Stok ${p.stock} gelas" else "Nonaktif · ${p.stock} gelas",
-                            fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
-                            color = if (p.stock <= 5 && p.active) colors.error else colors.onSurfaceVariant)
-                    }
-                    if (selecting) Checkbox(p.id in chosen, { toggle(p.id) })
-                    else Column(horizontalAlignment = Alignment.End) {
+                    .clickable(onClick = onClick)
+                val info: @Composable () -> Unit = {
+                    Pill(group.name, f.light, f.ink)
+                    Label(p.name)
+                    Text(money(p.price), fontSize = 15.sp, color = colors.primary, fontWeight = FontWeight.Bold)
+                    Text(if (p.active || p.archived) "Stok ${p.stock} gelas" else "Nonaktif · ${p.stock} gelas",
+                        fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
+                        color = if (p.stock <= 5 && p.active) colors.error else colors.onSurfaceVariant)
+                }
+                val actions: @Composable () -> Unit = {
+                    if (p.archived) {
+                        TextButton(onClick) { Text("Pulihkan") }
+                    } else if (selecting) Checkbox(p.id in chosen, { toggle(p.id) })
+                    else {
                         IconButton(onClick) { Icon(Icons.Outlined.Edit, "Ubah ${p.name}", tint = colors.onSurfaceVariant) }
                         TextButton({ restock(p) }) { Text("+ Stok") }
+                    }
+                }
+                if (tiled) {
+                    Column(card.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ProductPicture(p.photo, group.style, Modifier.fillMaxWidth().height(94.dp)
+                            .clip(RoundedCornerShape(15.dp)).background(f.light))
+                        info()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { actions() }
+                    }
+                } else {
+                    Row(card.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (p.photo.isEmpty()) Cup(group.style, 57.dp)
+                        else ProductPicture(p.photo, group.style, Modifier.size(57.dp).clip(RoundedCornerShape(15.dp)))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { info() }
+                        Column(horizontalAlignment = Alignment.End) { actions() }
                     }
                 }
             }
@@ -160,6 +207,11 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (selecting) Primary("Pindahkan ${chosen.size} produk", Icons.AutoMirrored.Outlined.DriveFileMove,
                 chosen.isNotEmpty()) { move = true }
+            else if (inArchive) Primary("Kembali ke produk", Icons.Outlined.Inventory2) {
+                archive = false
+                search = ""
+                category = 0L
+            }
             else Primary("Tambah produk", Icons.Outlined.Add) { product = null; form = true }
         }
     }
@@ -169,6 +221,7 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
     }
     if (form) ProductForm(vm, product, category.takeIf { it > 0 } ?: book.categories.first().id) { saved ->
         if (saved != null) {
+            archive = false
             if (category != 0L) category = saved.categoryId
             search = ""
         }
@@ -209,7 +262,7 @@ fun ManageCategories(vm: ShopModel, close: () -> Unit) {
                         Cup(c.style, 44.dp)
                         Column(Modifier.weight(1f)) {
                             Label(c.name)
-                            Hint("${book.products.count { it.categoryId == c.id }} varian")
+                            Hint("${book.products.count { !it.archived && it.categoryId == c.id }} varian")
                         }
                         Icon(Icons.Outlined.Edit, "Ubah kategori ${c.name}", tint = colors.primary)
                     }
@@ -241,7 +294,7 @@ fun ManageCategories(vm: ShopModel, close: () -> Unit) {
                     }
                 }
                 if (current.id == OTHER) Hint("Nama Lainnya dipakai untuk produk dari versi lama.")
-                else if (current.id > 0 && book.products.none { it.categoryId == current.id }) {
+                else if (current.id > 0 && book.products.none { !it.archived && it.categoryId == current.id }) {
                     TextButton({ deleting = current }) { Text("Hapus kategori", color = colors.error) }
                 } else if (current.id > 0) Hint("Pindahkan semua varian untuk menghapus kategori ini.")
             }

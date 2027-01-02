@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.Room
@@ -29,7 +30,9 @@ import java.time.*
 class MainActivity : ComponentActivity() {
     private val vm by viewModels<ShopModel>()
     override fun onCreate(state: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(state)
+        splash.setKeepOnScreenCondition { vm.opening }
         enableEdgeToEdge()
         setContent {
             EstehTheme { App(vm) }
@@ -60,12 +63,22 @@ fun EstehTheme(content: @Composable () -> Unit) {
 }
 
 class ShopModel(app: Application) : AndroidViewModel(app) {
-    private val db = Room.databaseBuilder(app, EstehDb::class.java, "esteh.db").addMigrations(MIGRATION_1_2).build()
+    private val db = Room.databaseBuilder(app, EstehDb::class.java, "esteh.db")
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     private val dao = db.ledger()
     private val resolver = app.contentResolver
+    private val preferences = app.getSharedPreferences("catalog", 0)
+    var grid by mutableStateOf(preferences.getBoolean("grid", false))
+        private set
+    fun toggleGrid() {
+        grid = !grid
+        preferences.edit().putBoolean("grid", grid).apply()
+    }
     var book by mutableStateOf(Book())
         private set
     var busy by mutableStateOf(false)
+        private set
+    var opening = true
         private set
     var pending by mutableStateOf<Book?>(null)
     var restoreCount by mutableIntStateOf(0)
@@ -92,7 +105,10 @@ class ShopModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 notifyUser(if (e is IllegalArgumentException) e.message ?: "Masukan tidak valid"
                     else "Gagal memproses data. Periksa berkas atau ruang penyimpanan.")
-            } finally { busy = false }
+            } finally {
+                opening = false
+                busy = false
+            }
         }
     }
 
@@ -158,10 +174,12 @@ fun App(vm: ShopModel) {
                     0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
                     1 -> Checkout(vm, today) { tab = 2 }
                     2 -> Catalog(vm) { product = it; modal = "stock" }
-                    3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry)
+                    3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry) {
+                        row = it; modal = "entry"
+                    }
                     4 -> Reports(book, month, { monthString = it.toString() }, editEntry) {
                         vm.exportMonth = month
-                        csv.launch("Esteh-$month.csv")
+                        csv.launch("Koen-Tji-Tea-$month.csv")
                     }
                 }
             }
@@ -170,7 +188,7 @@ fun App(vm: ShopModel) {
     }
     when (modal) {
         "stock" -> StockForm(vm, requireNotNull(product), close)
-        "entry", INCOME, EXPENSE -> EntryForm(vm, row, row?.type ?: modal, cashDay, close) {
+        "entry", INCOME, EXPENSE, SALE -> EntryForm(vm, row, row?.type ?: modal, cashDay, close) {
             modal = "delete"
         }
         "delete" -> Confirm("Hapus catatan?", if (row?.type == SALE)
@@ -179,9 +197,9 @@ fun App(vm: ShopModel) {
         "data" -> AlertDialog(onDismissRequest = close, title = { Text("Cadangan lokal") },
             text = {
                 Column {
-                    Text("Simpan kategori, produk, stok, dan transaksi di HP. Untuk pindah dari Esteh lama, pilih berkas cadangan JSON dari aplikasi itu.")
+                    Text("Simpan kategori, produk, foto, stok, dan transaksi di HP. Cadangan JSON dari Esteh dan Esteh 2 juga bisa dipulihkan.")
                     Spacer(Modifier.height(12.dp))
-                    TextButton(onClick = { close(); backup.launch("Cadangan-Esteh-$today.json") }) {
+                    TextButton(onClick = { close(); backup.launch("Cadangan-Koen-Tji-Tea-$today.json") }) {
                         Text("Buat cadangan")
                     }
                     TextButton(onClick = { close(); open.launch(arrayOf("*/*")) }) { Text("Pulihkan dari berkas") }

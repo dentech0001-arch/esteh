@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Koen Tji Tea</string>
+    <color name="brand_emerald">#01624F</color>
+    <style name="Theme.KoenTjiTea" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#006654</item>
+    </style>
+    <style name="Theme.KoenTjiTea.Launch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_emerald</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/brand_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.KoenTjiTea</item>
+    </style>
+</resources>

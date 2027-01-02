@@ -1,0 +1,4 @@
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="12%">
+    <!-- Keep both lines inside the circular mask on adaptive launchers. -->
+    <bitmap android:src="@drawable/koen_tji_tea" android:gravity="fill" android:filter="true" />
+</inset>

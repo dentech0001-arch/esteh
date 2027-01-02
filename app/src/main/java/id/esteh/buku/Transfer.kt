@@ -30,7 +30,8 @@ fun Book.backup(): String {
     val catalog = JSONArray()
     products.forEach { p ->
         catalog.put(JSONObject().put("id", p.id).put("name", p.name).put("price", p.price)
-            .put("cost", p.cost).put("stock", p.stock).put("active", p.active).put("categoryId", p.categoryId))
+            .put("cost", p.cost).put("stock", p.stock).put("active", p.active).put("categoryId", p.categoryId)
+            .put("photo", p.photo).put("archived", p.archived))
     }
     val rows = JSONArray()
     entries.forEach { e ->
@@ -40,7 +41,7 @@ fun Book.backup(): String {
             .put("category", e.category).put("ticket", e.ticket).put("recordedAt", e.recordedAt)
             .put("cancelledAt", e.cancelledAt).put("reason", e.reason))
     }
-    return JSONObject().put("esteh", 2).put("products", catalog).put("entries", rows)
+    return JSONObject().put("esteh", 3).put("products", catalog).put("entries", rows)
         .put("categories", groups).toString()
 }
 
@@ -49,12 +50,14 @@ private fun <T> JSONArray.read(convert: (JSONObject) -> T) = List(length()) { co
 fun parseBackup(text: String): Book {
     val root = JSONObject(text)
     val version = root.getInt("esteh")
-    require(version in 1..2) { "Format cadangan tidak sesuai" }
+    require(version in 1..3) { "Format cadangan tidak sesuai" }
     return Book(
         root.getJSONArray("products").read {
             Product(it.getLong("id"), it.getString("name"), it.getLong("price"),
                 it.getLong("cost"), it.getInt("stock"), it.getBoolean("active"),
-                if (version == 1) OTHER else it.getLong("categoryId"))
+                if (version == 1) OTHER else it.getLong("categoryId"),
+                if (version >= 3) it.getString("photo") else "",
+                version >= 3 && it.getBoolean("archived"))
         },
         root.getJSONArray("entries").read {
             val type = it.getString("type")

@@ -12,6 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.*
@@ -23,11 +26,11 @@ fun Home(book: Book, day: LocalDate, go: (Int) -> Unit, edit: (Entry) -> Unit, d
     Page {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.size(46.dp).background(Green, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    DrinkArt(0, Modifier.size(39.dp))
-                }
+                Image(painterResource(R.drawable.koen_tji_tea), null,
+                    Modifier.size(width = 78.dp, height = 52.dp).clip(RoundedCornerShape(15.dp)),
+                    contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f)) {
-                    Text("Esteh", fontSize = 26.sp, lineHeight = 29.sp, fontWeight = FontWeight.Black,
+                    Text(stringResource(R.string.app_name), fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.Black,
                         letterSpacing = (-1).sp)
                     Hint(day.pretty("EEEE, d MMM yyyy"))
                 }
@@ -45,7 +48,7 @@ fun Home(book: Book, day: LocalDate, go: (Int) -> Unit, edit: (Entry) -> Unit, d
             if (book.products.none { it.active }) {
                 Primary("Tambah produk", Icons.Outlined.Add) { go(2) }
                 if (book.products.isEmpty()) {
-                    TextButton(data, Modifier.fillMaxWidth()) { Text("Pulihkan cadangan dari Esteh lama") }
+                    TextButton(data, Modifier.fillMaxWidth()) { Text("Pulihkan cadangan dari Esteh") }
                 }
             } else Primary("Buka kasir", Icons.Outlined.ShoppingBag) { go(1) }
         }
@@ -134,30 +137,61 @@ private fun Summary.filtered(index: Int) = when (index) {
 }
 
 @Composable
-fun Cash(book: Book, today: LocalDate, add: (String, LocalDate) -> Unit, edit: (Entry) -> Unit) {
+fun Cash(book: Book, today: LocalDate, add: (String, LocalDate) -> Unit, edit: (Entry) -> Unit, correct: (Entry) -> Unit) {
     var date by rememberSaveable(today) { mutableStateOf(today.toString()) }
     val day = LocalDate.parse(date)
     val summary = remember(book, day) { Summary(book.daily(day)) }
     var index by rememberSaveable { mutableIntStateOf(0) }
+    val yesterday = today.minusDays(1)
+    fun select(next: LocalDate) {
+        date = next.toString()
+        index = 0
+    }
     Page {
-        item { Heading("Kas harian", "Catatan per tanggal") { DateButton(day) { date = it.toString() } } }
-        item { TotalCard("Selisih kas", summary) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(INCOME, EXPENSE).forEach { type ->
+            Heading("Kas harian", day.pretty("EEEE")) {
+                DateButton(day) { select(it) }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 5.dp).clip(RoundedCornerShape(17.dp))
+                .background(colors.surface), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ select(day.minusDays(1)) }, enabled = day > LocalDate.of(1900, 1, 1)) {
+                    Icon(Icons.Outlined.ChevronLeft, "Hari sebelumnya")
+                }
+                listOf("Kemarin" to yesterday, "Hari ini" to today).forEach { (name, target) ->
+                    val chosen = day == target
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(13.dp))
+                        .background(if (chosen) colors.primaryContainer else Color.Transparent)
+                        .clickable { select(target) }.heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
+                        Text(name, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = if (chosen) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                    }
+                }
+                IconButton({ select(day.plusDays(1)) }, enabled = day < today) {
+                    Icon(Icons.Outlined.ChevronRight, "Hari berikutnya")
+                }
+            }
+        }
+        item { TotalCard("Selisih kas · " + day.pretty("d MMM"), summary) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(SALE, INCOME, EXPENSE).forEach { type ->
                     val f = flavors[if (type == INCOME) 4 else 2]
                     Button({ add(type, day) }, modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = f.light, contentColor = f.ink),
-                        shape = RoundedCornerShape(17.dp), contentPadding = PaddingValues(6.dp)) {
-                        Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
-                        Text(type, fontWeight = FontWeight.Bold)
+                        colors = if (type == SALE) ButtonDefaults.buttonColors()
+                            else ButtonDefaults.buttonColors(containerColor = f.light, contentColor = f.ink),
+                        shape = RoundedCornerShape(15.dp), contentPadding = PaddingValues(3.dp)) {
+                        Icon(Icons.Outlined.Add, null, Modifier.size(15.dp))
+                        Text(type, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
-        item { Label("Riwayat kas"); Hint("Ketuk transaksi untuk mengubah atau membatalkan.") }
+        item {
+            Label("Riwayat kas")
+            Hint("Ketuk pensil untuk mengedit atau pilih transaksi untuk melihat detail.")
+        }
         item { Segments(statusFilters, index) { index = it } }
-        history(summary.filtered(index), edit)
+        history(summary.filtered(index), edit, correct)
     }
 }
 

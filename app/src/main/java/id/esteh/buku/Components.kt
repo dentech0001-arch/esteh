@@ -149,7 +149,7 @@ fun Segments(options: List<String>, index: Int, select: (Int) -> Unit) {
     }
 }
 
-fun LazyListScope.history(rows: List<Entry>, edit: (Entry) -> Unit) {
+fun LazyListScope.history(rows: List<Entry>, edit: (Entry) -> Unit, correct: ((Entry) -> Unit)? = null) {
     if (rows.isEmpty()) item { Tile { Hint("Tidak ada transaksi di sini.") } }
     items(rows, key = { "row-${it.id}" }) { e ->
         val expense = e.type == EXPENSE
@@ -177,6 +177,9 @@ fun LazyListScope.history(rows: List<Entry>, edit: (Entry) -> Unit) {
                     textDecoration = if (cancelled) TextDecoration.LineThrough else TextDecoration.None)
                 if (cancelled) Pill("Dibatalkan", colors.errorContainer, colors.onErrorContainer)
                 else Hint(if (e.type == SALE) e.note else e.type)
+            }
+            if (correct != null && !cancelled) IconButton({ correct(e) }, Modifier.size(40.dp)) {
+                Icon(Icons.Outlined.Edit, "Edit ${e.label}", Modifier.size(20.dp), tint = colors.primary)
             }
         }
     }

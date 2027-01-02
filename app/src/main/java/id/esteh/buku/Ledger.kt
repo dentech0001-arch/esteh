@@ -42,12 +42,16 @@ data class Product(
     val cost: Long,
     val stock: Int,
     val active: Boolean = true,
-    @ColumnInfo(defaultValue = "4") val categoryId: Long = OTHER
+    @ColumnInfo(defaultValue = "4") val categoryId: Long = OTHER,
+    @ColumnInfo(defaultValue = "''") val photo: String = "",
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false
 ) {
     fun validate() {
         require(name.isNotBlank() && name.length <= 60) { "Periksa nama produk" }
         require(price in 1..MAX_AMOUNT && cost in 0..MAX_AMOUNT) { "Periksa harga dan modal" }
         require(stock in 0..MAX_STOCK) { "Stok harus antara 0 dan 999.999" }
+        require(photo.length <= MAX_PHOTO_LENGTH) { "Ukuran foto terlalu besar" }
+        require(!archived || !active) { "Produk arsip tidak bisa tampil di kasir" }
     }
 }
 
@@ -108,6 +112,7 @@ data class Book(
         products.forEach {
             it.validate()
             require(it.categoryId in categoryIds)
+            if (it.photo.isNotEmpty()) checkPhoto(it.photo)
         }
         entries.forEach {
             it.validate()
@@ -153,6 +158,9 @@ abstract class Ledger {
     @Upsert protected abstract fun writeEntry(entry: Entry)
     @Upsert protected abstract fun writeCategory(category: DrinkCategory)
     @Delete protected abstract fun deleteEntry(entry: Entry)
+    @Delete protected abstract fun deleteProduct(product: Product)
+    @Query("SELECT EXISTS(SELECT 1 FROM Entry WHERE productId=:id)")
+    protected abstract fun hasHistory(id: Long): Boolean
     @Query("DELETE FROM DrinkCategory WHERE id=:id") protected abstract fun dropCategory(id: Long)
     @Query("DELETE FROM DrinkCategory") protected abstract fun clearCategories()
     @Query("DELETE FROM Product") protected abstract fun clearProducts()
@@ -179,24 +187,36 @@ abstract class Ledger {
     @Transaction
     open fun removeCategory(id: Long) {
         require(id != OTHER) { "Kategori Lainnya harus tetap ada" }
-        require(products().none { it.categoryId == id }) { "Pindahkan semua produk di kategori ini dulu" }
+        val related = products().filter { it.categoryId == id }
+        require(related.all { it.archived }) { "Pindahkan semua produk di kategori ini dulu" }
+        related.forEach { writeProduct(it.copy(categoryId = OTHER)) }
         dropCategory(id)
     }
 
     @Transaction
     open fun save(product: Product) {
         product.validate()
+        require(!product.archived && (product.id == 0L || this.product(product.id) != null)) { "Produk tidak ditemukan" }
+        if (product.photo.isNotEmpty()) checkPhoto(product.photo)
         require(catalog().any { it.id == product.categoryId }) { "Pilih kategori" }
         require(products().none {
-            it.id != product.id && it.categoryId == product.categoryId && it.name.equals(product.name, true)
+            !it.archived && it.id != product.id && it.categoryId == product.categoryId && it.name.equals(product.name, true)
         }) { "Varian ini sudah ada di kategori tersebut" }
         writeProduct(product)
+    }
+
+    // Preserve the product id and its stock for edits and cancellations of old sales.
+    @Transaction
+    open fun removeProduct(id: Long) {
+        val current = requireNotNull(product(id)) { "Produk tidak ditemukan" }
+        if (hasHistory(id)) writeProduct(current.copy(active = false, archived = true))
+        else deleteProduct(current)
     }
 
     @Transaction
     open fun moveProducts(ids: Set<Long>, target: Long) {
         require(ids.isNotEmpty() && catalog().any { it.id == target })
-        val all = products()
+        val all = products().filterNot { it.archived }
         val changed = all.filter { it.id in ids }
         require(changed.size == ids.size)
         val names = all.filter { it.id in ids || it.categoryId == target }.map { it.name.lowercase() }
@@ -214,6 +234,7 @@ abstract class Ledger {
 
     @Transaction
     open fun sell(day: LocalDate, quantities: Map<Long, Int>, recap: Boolean) {
+        require(!day.isAfter(LocalDate.now())) { "Tanggal belum terjadi" }
         require(quantities.isNotEmpty()) { "Pilih produk dahulu" }
         val groups = catalog().associateBy { it.id }
         val ticket = UUID.randomUUID().toString()
@@ -232,14 +253,30 @@ abstract class Ledger {
 
     @Transaction
     open fun record(row: Entry) {
-        row.validate()
-        val old = if (row.id == 0L) null else requireNotNull(entry(row.id))
+        val old = if (row.id == 0L) null else requireNotNull(entry(row.id)) { "Catatan tidak ditemukan" }
         require(!row.cancelled() && old?.cancelled() != true) { "Transaksi sudah dibatalkan" }
-        if (row.type == SALE) {
-            require(old != null && old.copy(day = row.day, qty = row.qty) == row)
-            adjust(row.productId, old.qty - row.qty)
-        } else require(old == null || old.type == row.type)
-        writeEntry(row.copy(recordedAt = old?.recordedAt ?: now()))
+        require(old == null || (old.type == SALE) == (row.type == SALE)) { "Jenis catatan tidak sesuai" }
+        val sameItem = old?.productId == row.productId
+        val updated = if (row.type == SALE) {
+            val item = requireNotNull(product(row.productId)) { "Produk tidak ditemukan" }
+            require(sameItem || item.active) { "Pilih produk yang aktif" }
+            // Keep the historical name and category unless correcting a wrong product.
+            row.copy(label = if (sameItem) old!!.label else item.name,
+                category = if (sameItem) old!!.category else catalog().first { it.id == item.categoryId }.name,
+                ticket = old?.ticket ?: UUID.randomUUID().toString())
+        } else row
+        val saved = updated.copy(recordedAt = old?.recordedAt ?: now())
+        saved.validate()
+        require(!LocalDate.parse(saved.day).isAfter(LocalDate.now())) { "Tanggal belum terjadi" }
+        if (saved.type == SALE) {
+            if (sameItem) {
+                if (old!!.qty != saved.qty) adjust(saved.productId, old.qty - saved.qty)
+            } else {
+                if (old != null) adjust(old.productId, old.qty)
+                adjust(saved.productId, -saved.qty)
+            }
+        }
+        writeEntry(saved)
     }
 
     // Re-read the ticket in the same transaction as the stock adjustments. Repeated taps
@@ -289,7 +326,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [Product::class, Entry::class, DrinkCategory::class], version = 2, exportSchema = false)
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Product ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE Product ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [Product::class, Entry::class, DrinkCategory::class], version = 3, exportSchema = false)
 abstract class EstehDb : RoomDatabase() {
     abstract fun ledger(): Ledger
 }

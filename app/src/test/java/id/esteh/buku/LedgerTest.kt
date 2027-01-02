@@ -181,7 +181,7 @@ class LedgerTest {
             it.execSQL("INSERT INTO Entry VALUES(1, '2024-02-29', 'Penjualan', 'Asli', 3000, 1, 1, 1000, 'Kasir')")
             it.version = 1
         }
-        val migrated = Room.databaseBuilder(app, EstehDb::class.java, file).addMigrations(MIGRATION_1_2)
+        val migrated = Room.databaseBuilder(app, EstehDb::class.java, file).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .allowMainThreadQueries().build()
         try {
             val data = migrated.ledger().snapshot()
@@ -192,5 +192,104 @@ class LedgerTest {
             migrated.close()
             app.deleteDatabase(file)
         }
+    }
+
+    @Test fun productDeletionArchivesOnlyUsedRowsAndAllowsRestore() {
+        dao.removeProduct(2)
+        assertNull(dao.product(2))
+        dao.sell(day, mapOf(1L to 4), false)
+        val sale = dao.entries().single()
+        dao.removeProduct(1)
+        val archived = dao.product(1)!!
+        assertTrue(archived.archived)
+        assertFalse(archived.active)
+        assertEquals(6, archived.stock)
+        assertEquals(12000L, Summary(dao.entries()).income)
+        assertThrows(IllegalArgumentException::class.java) { dao.sell(day, mapOf(1L to 1), true) }
+        val copy = dao.snapshot()
+        dao.restore(parseBackup(copy.backup()))
+        assertEquals(copy, dao.snapshot())
+        dao.record(sale.copy(qty = 2))
+        assertEquals(8, dao.product(1)!!.stock)
+        dao.cancel(sale.id, false, "Salah")
+        assertEquals(10, dao.product(1)!!.stock)
+        dao.save(dao.product(1)!!.copy(archived = false, active = true, name = "Original"))
+        assertEquals("Original", dao.product(1)!!.name)
+        assertEquals(sale.label, dao.entries().single().label)
+    }
+
+    @Test fun historicalSaleEditRecomputesBothMonthsAndStock() {
+        dao.sell(day, mapOf(1L to 4), false)
+        val row = dao.entries().single()
+        dao.save(dao.product(1)!!.copy(name = "Baru", price = 9500, categoryId = 1))
+        dao.record(row.copy(day = "2024-03-01", qty = 3, price = 5500, cost = 2200, note = "Promo"))
+        val book = dao.snapshot()
+        val changed = book.entries.single()
+        assertEquals(row.ticket, changed.ticket)
+        assertEquals(row.recordedAt, changed.recordedAt)
+        assertEquals(row.category, changed.category)
+        assertEquals("Asli", changed.label)
+        assertTrue(book.daily(day).isEmpty())
+        assertEquals(0L, Summary(book.month(feb)).income)
+        assertFalse(book.csv(feb).contains("Promo"))
+        val march = feb.plusMonths(1)
+        assertEquals(16500L, Summary(book.month(march)).income)
+        assertEquals(9900L, Summary(book.month(march)).margin)
+        assertTrue(book.csv(march).contains(",3,5500,2200,16500,0,\"Promo\""))
+        assertEquals(7, dao.product(1)!!.stock)
+        assertEquals(9500L, dao.product(1)!!.price)
+        dao.record(changed)
+        assertEquals(7, dao.product(1)!!.stock)
+    }
+
+    @Test fun swapSaleProductIsAtomicAndCancellable() {
+        dao.sell(day, mapOf(1L to 5), false)
+        val original = dao.snapshot()
+        val sale = original.entries.single()
+        assertThrows(IllegalArgumentException::class.java) {
+            dao.record(sale.copy(productId = 2L, qty = 3))
+        }
+        assertEquals(original, dao.snapshot())
+        dao.record(sale.copy(productId = 2L, qty = 2, price = 5000, cost = 2000))
+        assertEquals(10, dao.product(1)!!.stock)
+        assertEquals(0, dao.product(2)!!.stock)
+        assertEquals("Lemon", dao.entries().single().label)
+        dao.cancel(sale.id, true, "")
+        assertEquals(2, dao.product(2)!!.stock)
+        assertEquals(10, dao.product(1)!!.stock)
+        assertThrows(IllegalArgumentException::class.java) { dao.record(sale) }
+    }
+
+    @Test fun fillMissingSaleAndCorrectCashTypeInPastWithoutDuplicates() {
+        val date = day.toString()
+        dao.record(Entry(day = date, type = SALE, productId = 2, price = 4800, qty = 2, label = "Lemon"))
+        dao.record(Entry(day = date, type = EXPENSE, label = "Gula", price = 7000))
+        val cash = dao.entries().first { it.type == EXPENSE }
+        assertEquals(2600L, Summary(dao.entries()).net)
+        dao.record(cash.copy(type = INCOME, price = 4500, label = "Tip", note = "Tunai"))
+        assertEquals(14100L, Summary(dao.snapshot().daily(day)).net)
+        assertEquals(2, dao.entries().size)
+        assertEquals(0, dao.product(2)!!.stock)
+        assertThrows(IllegalArgumentException::class.java) {
+            dao.record(cash.copy(day = LocalDate.now().plusDays(1).toString()))
+        }
+        assertEquals("Tip", dao.entry(cash.id)!!.label)
+    }
+
+    @Test fun v2BackupRetainsHiddenProductsAndCancellations() {
+        dao.sell(day, mapOf(1L to 2), false)
+        dao.cancel(dao.entries().first().id, true, "Salah input")
+        dao.save(dao.product(2)!!.copy(active = false))
+        val book = dao.snapshot()
+        val legacy = org.json.JSONObject(book.backup()).put("esteh", 2)
+        val products = legacy.getJSONArray("products")
+        repeat(products.length()) { i ->
+            products.getJSONObject(i).remove("photo")
+            products.getJSONObject(i).remove("archived")
+        }
+        assertEquals(book, parseBackup(legacy.toString()))
+        val bad = book.copy(products = book.products.map { it.copy(photo = "wrong") })
+        assertThrows(IllegalArgumentException::class.java) { dao.restore(bad) }
+        assertEquals(book, dao.snapshot())
     }
 }

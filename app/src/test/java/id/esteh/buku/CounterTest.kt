@@ -71,6 +71,9 @@ class CounterTest {
         capture("beranda")
         ui.onNodeWithText("Produk").performClick()
         capture("produk")
+        ui.onNodeWithContentDescription("Tampilan kisi").performClick()
+        capture("kisi")
+        ui.onNodeWithContentDescription("Tampilan daftar").performClick()
         ui.onNodeWithText("Kasir").performClick()
         capture("kasir")
         ui.onAllNodesWithText("Es Teh")[0].performClick()
@@ -97,5 +100,80 @@ class CounterTest {
         capture("pembatalan")
         ui.onNodeWithText("Laporan").performClick()
         capture("laporan")
+    }
+
+    @Test fun editYesterdayFromCashAndPreserveTodaysFigures() {
+        val vm = ViewModelProvider(ui.activity)[ShopModel::class.java]
+        awaitDatabase(vm)
+        val today = LocalDate.now()
+        val yesterday = today.minusDays(1)
+        ui.runOnIdle {
+            vm.runTask {
+                save(Product(name = "Melati", price = 5000, cost = 1500, stock = 20, categoryId = 1))
+                sell(yesterday, mapOf(1L to 4), false)
+                record(Entry(day = today.toString(), type = EXPENSE, label = "Gula", price = 2000))
+            }
+        }
+        awaitDatabase(vm)
+        ui.onNodeWithText("Koen Tji Tea").assertIsDisplayed()
+        ui.onNodeWithText("Kas").performClick()
+        ui.onNodeWithText("Kemarin").performClick()
+        capture("kemarin")
+        ui.onNodeWithContentDescription("Edit Melati").performClick()
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("3")
+        ui.onAllNodes(hasSetTextAction())[1].performTextReplacement("4000")
+        ui.onNodeWithText("Simpan").performClick()
+        awaitDatabase(vm)
+        assertEquals(17, vm.book.products.single().stock)
+        assertEquals(12000L, Summary(vm.book.daily(yesterday)).net)
+        assertEquals(-2000L, Summary(vm.book.daily(today)).net)
+        ui.onNodeWithText("Hari ini").performClick()
+        ui.onNodeWithContentDescription("Edit Gula").performClick()
+        ui.onAllNodes(hasSetTextAction())[1].performTextReplacement("3500")
+        ui.onNodeWithText("Simpan").performClick()
+        awaitDatabase(vm)
+        assertEquals(-3500L, Summary(vm.book.daily(today)).net)
+    }
+
+    @Test fun manageProductAndChangeDisplay() {
+        val vm = ViewModelProvider(ui.activity)[ShopModel::class.java]
+        awaitDatabase(vm)
+        ui.onNodeWithText("Produk").performClick()
+        ui.onNodeWithText("Tambah produk").performClick()
+        ui.onAllNodes(hasSetTextAction())[0].performTextInput("Madu")
+        ui.onAllNodes(hasSetTextAction())[1].performTextInput("6000")
+        ui.onAllNodes(hasSetTextAction())[3].performTextInput("25")
+        ui.onNodeWithText("Simpan").performClick()
+        awaitDatabase(vm)
+        assertEquals("Madu", vm.book.products.single().name)
+        ui.onNodeWithContentDescription("Tampilan kisi").performClick()
+        ui.onNodeWithContentDescription("Ubah Madu").performClick()
+        ui.onAllNodes(hasSetTextAction()).filter(hasText("Madu"))[0].performTextReplacement("Madu Lemon")
+        ui.onNodeWithText("Simpan").performClick()
+        awaitDatabase(vm)
+        ui.onNodeWithContentDescription("Ubah Madu Lemon").performClick()
+        ui.onNodeWithText("Hapus produk").performScrollTo().performClick()
+        ui.onNodeWithText("Hapus").performClick()
+        awaitDatabase(vm)
+        assertEquals(0, vm.book.products.size)
+    }
+
+    @Test fun productPhotoSurvivesWithoutOriginalImage() {
+        val vm = ViewModelProvider(ui.activity)[ShopModel::class.java]
+        awaitDatabase(vm)
+        val file = File(ui.activity.cacheDir, "photo.jpg")
+        val image = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888)
+        file.outputStream().use { check(image.compress(Bitmap.CompressFormat.JPEG, 88, it)) }
+        image.recycle()
+        val photo = importPhoto(ui.activity.contentResolver, android.net.Uri.fromFile(file))
+        file.delete()
+        ui.runOnIdle {
+            vm.runTask {
+                save(Product(name = "Foto", price = 3000, cost = 500, stock = 8, photo = photo))
+                restore(parseBackup(snapshot().backup()))
+            }
+        }
+        awaitDatabase(vm)
+        assertEquals(photo, vm.book.products.single().photo)
     }
 }
