@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.robolectric.RuntimeEnvironment
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,7 +23,15 @@ import java.time.LocalDate
 @Config(sdk = [34], qualifiers = "w393dp-h851dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CounterTest {
-    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    // Each activity should open a fresh database, independent of the test order.
+    @get:Rule(order = 0) val storage: ExternalResource = object : ExternalResource() {
+        override fun before() {
+            val app = RuntimeEnvironment.getApplication()
+            app.deleteDatabase("esteh.db")
+            app.getSharedPreferences("catalog", 0).edit().clear().commit()
+        }
+    }
+    @get:Rule(order = 1) val ui = createAndroidComposeRule<MainActivity>()
 
     // Robolectric pauses Android's main looper while IO workers post Room results.
     private fun awaitDatabase(vm: ShopModel) {
@@ -120,6 +130,7 @@ class CounterTest {
         ui.onNodeWithText("Kemarin").performClick()
         capture("kemarin")
         ui.onNodeWithContentDescription("Edit Melati").performClick()
+        capture("edit-penjualan")
         ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("3")
         ui.onAllNodes(hasSetTextAction())[1].performTextReplacement("4000")
         ui.onNodeWithText("Simpan").performClick()
@@ -148,7 +159,8 @@ class CounterTest {
         assertEquals("Madu", vm.book.products.single().name)
         ui.onNodeWithContentDescription("Tampilan kisi").performClick()
         ui.onNodeWithContentDescription("Ubah Madu").performClick()
-        ui.onAllNodes(hasSetTextAction()).filter(hasText("Madu"))[0].performTextReplacement("Madu Lemon")
+        capture("edit-produk")
+        ui.onAllNodes(hasSetTextAction())[0].performTextReplacement("Madu Lemon")
         ui.onNodeWithText("Simpan").performClick()
         awaitDatabase(vm)
         ui.onNodeWithContentDescription("Ubah Madu Lemon").performClick()

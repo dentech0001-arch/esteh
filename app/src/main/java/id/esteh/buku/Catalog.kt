@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -100,6 +101,17 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
     fun toggle(id: Long) { chosen = if (id in chosen) chosen - id else chosen + id }
     val grid = rememberLazyGridState()
     LaunchedEffect(search, category, inArchive) { grid.scrollToItem(0) }
+    if (form) {
+        ProductForm(vm, product, category.takeIf { it > 0 } ?: book.categories.first().id) { saved ->
+            if (saved != null) {
+                archive = false
+                if (category != 0L) category = saved.categoryId
+                search = ""
+            }
+            form = false
+        }
+        return
+    }
     val tiled = vm.grid && !selecting
     Column {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -141,7 +153,7 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
                             Text("Pindah kategori")
                         }
                         IconButton(vm::toggleGrid) {
-                            if (tiled) Icon(Icons.Outlined.ViewList, "Tampilan daftar", tint = colors.primary)
+                            if (tiled) Icon(Icons.AutoMirrored.Outlined.ViewList, "Tampilan daftar", tint = colors.primary)
                             else Icon(Icons.Outlined.GridView, "Tampilan kisi", tint = colors.primary)
                         }
                     }
@@ -218,14 +230,6 @@ fun Catalog(vm: ShopModel, restock: (Product) -> Unit) {
     if (manage) ManageCategories(vm) {
         if (book.categories.none { it.id == category }) category = 0
         manage = false
-    }
-    if (form) ProductForm(vm, product, category.takeIf { it > 0 } ?: book.categories.first().id) { saved ->
-        if (saved != null) {
-            archive = false
-            if (category != 0L) category = saved.categoryId
-            search = ""
-        }
-        form = false
     }
     if (move) {
         var target by remember { mutableLongStateOf(book.categories.first().id) }

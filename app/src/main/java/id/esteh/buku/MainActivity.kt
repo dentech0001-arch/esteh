@@ -85,6 +85,10 @@ class ShopModel(app: Application) : AndroidViewModel(app) {
     var exportMonth = YearMonth.now()
     init { runTask { } }
 
+    override fun onCleared() {
+        db.close()
+    }
+
     fun notifyUser(message: String) {
         Toast.makeText(getApplication<Application>(), message, Toast.LENGTH_LONG).show()
     }
@@ -159,7 +163,7 @@ fun App(vm: ShopModel) {
     val book = vm.book
     val pages = key(vm.restoreCount) { rememberSaveableStateHolder() }
     Scaffold(bottomBar = {
-        if (modal != "detail") NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
+        if (modal.isEmpty() || modal == "data") NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
             labels.forEachIndexed { i, label ->
                 NavigationBarItem(tab == i, { tab = i }, icon = { Icon(icons[i], null) },
                     label = { Text(label, maxLines = 1) })
@@ -167,19 +171,23 @@ fun App(vm: ShopModel) {
         }
     }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().imePadding()) {
-            if (modal == "detail") {
-                TransactionDetail(vm, requireNotNull(row), close) { modal = "entry" }
-            } else pages.SaveableStateProvider(tab) {
-                when (tab) {
-                    0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
-                    1 -> Checkout(vm, today) { tab = 2 }
-                    2 -> Catalog(vm) { product = it; modal = "stock" }
-                    3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry) {
-                        row = it; modal = "entry"
-                    }
-                    4 -> Reports(book, month, { monthString = it.toString() }, editEntry) {
-                        vm.exportMonth = month
-                        csv.launch("Koen-Tji-Tea-$month.csv")
+            when (modal) {
+                "detail" -> TransactionDetail(vm, requireNotNull(row), close) { modal = "entry" }
+                "stock" -> StockForm(vm, requireNotNull(product), close)
+                "entry", "delete", INCOME, EXPENSE, SALE ->
+                    EntryForm(vm, row, row?.type ?: modal, cashDay, close) { modal = "delete" }
+                else -> pages.SaveableStateProvider(tab) {
+                    when (tab) {
+                        0 -> Home(book, today, { tab = it }, editEntry) { modal = "data" }
+                        1 -> Checkout(vm, today) { tab = 2 }
+                        2 -> Catalog(vm) { product = it; modal = "stock" }
+                        3 -> Cash(book, today, { type, date -> row = null; cashDay = date; modal = type }, editEntry) {
+                            row = it; modal = "entry"
+                        }
+                        4 -> Reports(book, month, { monthString = it.toString() }, editEntry) {
+                            vm.exportMonth = month
+                            csv.launch("Koen-Tji-Tea-$month.csv")
+                        }
                     }
                 }
             }
@@ -187,13 +195,9 @@ fun App(vm: ShopModel) {
         }
     }
     when (modal) {
-        "stock" -> StockForm(vm, requireNotNull(product), close)
-        "entry", INCOME, EXPENSE, SALE -> EntryForm(vm, row, row?.type ?: modal, cashDay, close) {
-            modal = "delete"
-        }
         "delete" -> Confirm("Hapus catatan?", if (row?.type == SALE)
             "Stok ${row?.label} akan bertambah ${row?.qty} gelas." else "Catatan ini akan dihapus.",
-            "Hapus", close) { vm.runTask("Catatan dihapus", close) { remove(requireNotNull(row).id) } }
+            "Hapus", { modal = "entry" }) { vm.runTask("Catatan dihapus", close) { remove(requireNotNull(row).id) } }
         "data" -> AlertDialog(onDismissRequest = close, title = { Text("Cadangan lokal") },
             text = {
                 Column {

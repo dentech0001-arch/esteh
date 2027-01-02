@@ -1,5 +1,8 @@
 package id.esteh.buku
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,11 +16,21 @@ import java.time.LocalDate
 @Composable
 private fun Form(title: String, close: () -> Unit, enabled: Boolean, save: () -> Unit,
                  content: @Composable ColumnScope.() -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text(title) }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-    }, confirmButton = { Button(save, enabled = enabled) { Text("Simpan") } },
-        dismissButton = { TextButton(close) { Text("Batal") } })
+    BackHandler(onBack = close)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(close) { Icon(Icons.Outlined.ChevronLeft, "Kembali") }
+            Text(title, style = MaterialTheme.typography.titleLarge)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Tile(content = content)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(close, Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Batal") }
+            Button(save, Modifier.weight(1.4f).heightIn(min = 52.dp), enabled = enabled) { Text("Simpan") }
+        }
+    }
 }
 
 @Composable
@@ -51,17 +64,16 @@ fun ProductForm(vm: ShopModel, old: Product?, initial: Long, finish: (Product?) 
             if (used) "Arsipkan" else "Hapus", { deleting = false }) {
             vm.runTask(if (used) "Produk diarsipkan" else "Produk dihapus", { finish(null) }) { removeProduct(old.id) }
         }
-        return
     }
     Form(title, { finish(null) },
-        !vm.busy && !loading && name.isNotBlank() && (price.toLongOrNull() ?: 0) > 0 && stock.isNotEmpty(), {
+        !vm.busy && !loading && !deleting && name.isNotBlank() && (price.toLongOrNull() ?: 0) > 0 && stock.isNotEmpty(), {
             val item = Product(old?.id ?: 0, name.trim(), price.toLong(), cost.toLongOrNull() ?: 0,
                 stock.toInt(), active, category, photo)
             vm.runTask("Produk disimpan", { finish(item) }) { save(item) }
         }) {
         PhotoPicker(photo, vm.book.category(category).style, loading, { loading = it }) { photo = it }
         CategoryPicker(vm.book.categories, category) { category = it }
-        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Nama varian") }, singleLine = true)
+        OutlinedTextField(name, { name = it.take(60) }, modifier = Modifier.fillMaxWidth(), label = { Text("Nama varian") }, singleLine = true)
         NumberBox("Harga jual (Rp)", price) { price = it }
         NumberBox("Modal per gelas (Rp)", cost) { cost = it }
         NumberBox("Stok tersedia (gelas)", stock, 6) { stock = it }
@@ -115,11 +127,11 @@ fun EntryForm(vm: ShopModel, old: Entry?, type: String, defaultDay: LocalDate, c
         if (old != null) Segments(listOf(INCOME, EXPENSE), if (kind == INCOME) 0 else 1) {
             kind = if (it == 0) INCOME else EXPENSE
         }
-        OutlinedTextField(label, { label = it.take(80) }, label = { Text("Kategori") },
+        OutlinedTextField(label, { label = it.take(80) }, modifier = Modifier.fillMaxWidth(), label = { Text("Kategori") },
             placeholder = { Text(if (kind == EXPENSE) "Misal, beli gula" else "Misal, bonus") },
             singleLine = true)
         NumberBox("Nominal (Rp)", value) { value = it }
-        OutlinedTextField(note, { note = it.take(250) }, label = { Text("Catatan opsional") })
+        OutlinedTextField(note, { note = it.take(250) }, modifier = Modifier.fillMaxWidth(), label = { Text("Catatan opsional") })
         if (old != null) TextButton(delete) { Text("Hapus catatan", color = colors.error) }
     }
 }
@@ -181,7 +193,7 @@ private fun SaleForm(vm: ShopModel, old: Entry?, originalDay: LocalDate, close: 
                 else -> Hint("Stok ${item.name} sekarang ${item.stock} → $after gelas.")
             }
             Hint("Harga dan modal hanya berlaku untuk transaksi ini.")
-            OutlinedTextField(note, { note = it.take(250) }, label = { Text("Catatan opsional") })
+            OutlinedTextField(note, { note = it.take(250) }, modifier = Modifier.fillMaxWidth(), label = { Text("Catatan opsional") })
         }
         if (old != null) TextButton(delete) { Text("Hapus catatan", color = colors.error) }
     }
