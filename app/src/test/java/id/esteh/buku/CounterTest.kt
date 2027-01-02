@@ -9,8 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule
-import org.junit.rules.ExternalResource
-import org.robolectric.RuntimeEnvironment
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,15 +22,19 @@ import java.time.LocalDate
 @Config(sdk = [34], qualifiers = "w393dp-h851dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CounterTest {
-    // Each activity should open a fresh database, independent of the test order.
-    @get:Rule(order = 0) val storage: ExternalResource = object : ExternalResource() {
-        override fun before() {
-            val app = RuntimeEnvironment.getApplication()
-            app.deleteDatabase("esteh.db")
-            app.getSharedPreferences("catalog", 0).edit().clear().commit()
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    // Robolectric can retain SQLite state between activities, including AUTOINCREMENT ids.
+    @Before fun emptyCatalogAndLedger() {
+        val vm = ViewModelProvider(ui.activity)[ShopModel::class.java]
+        awaitDatabase(vm)
+        ui.runOnIdle {
+            if (vm.grid) vm.toggleGrid()
+            vm.runTask { restore(Book()) }
         }
+        awaitDatabase(vm)
+        assertEquals(Book(), vm.book)
     }
-    @get:Rule(order = 1) val ui = createAndroidComposeRule<MainActivity>()
 
     // Robolectric pauses Android's main looper while IO workers post Room results.
     private fun awaitDatabase(vm: ShopModel) {
@@ -67,10 +70,11 @@ class CounterTest {
                 save(Product(name = "Kopi Susu", price = 8000, cost = 3500, stock = 25, categoryId = 2))
                 save(Product(name = "Stroberi", price = 6000, cost = 2500, stock = 14, categoryId = 3))
                 save(Product(name = "Taro", price = 6000, cost = 2200, stock = 5))
+                val ids = products().associate { it.name to it.id }
                 (0..6).forEach { i ->
-                    sell(today.minusDays(i.toLong()), mapOf(1L to (2 + (i*3)%7)), false)
+                    sell(today.minusDays(i.toLong()), mapOf(ids.getValue("Teh Original") to (2 + (i*3)%7)), false)
                 }
-                sell(today, mapOf(2L to 3), false)
+                sell(today, mapOf(ids.getValue("Kopi Susu") to 3), false)
                 record(Entry(day = today.toString(), type = EXPENSE, label = "Gula", price = 10000))
             }
         }
@@ -120,7 +124,7 @@ class CounterTest {
         ui.runOnIdle {
             vm.runTask {
                 save(Product(name = "Melati", price = 5000, cost = 1500, stock = 20, categoryId = 1))
-                sell(yesterday, mapOf(1L to 4), false)
+                sell(yesterday, mapOf(products().single().id to 4), false)
                 record(Entry(day = today.toString(), type = EXPENSE, label = "Gula", price = 2000))
             }
         }
