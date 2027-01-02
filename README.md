@@ -1,55 +1,61 @@
-# Esteh 2
+# Koen Tji Tea
 
-Kasir dan pembukuan minuman untuk satu HP Android 8.0 atau lebih baru. Produk, kategori, stok dan transaksi disimpan di HP. Aplikasi tidak meminta izin internet.
+Kasir dan pembukuan minuman untuk Android 8.0 atau lebih baru. Stok, foto, kategori, dan catatan disimpan di HP. Aplikasi bisa digunakan tanpa internet.
 
-[**Unduh Esteh 2 untuk Android**](https://github.com/dentech0001-arch/esteh/releases/download/v2.0.0-uji/Esteh-2.apk) · [Halaman versi uji](https://github.com/dentech0001-arch/esteh/releases/tag/v2.0.0-uji)
+[**Unduh Koen-Tji-Tea.apk**](https://github.com/dentech0001-arch/esteh/releases/download/v2.1.0-uji/Koen-Tji-Tea.apk) · [Rilis 2.1.0 untuk Android](https://github.com/dentech0001-arch/esteh/releases/tag/v2.1.0-uji)
 
-Buka tautan dari HP, ketuk berkas APK, lalu pilih **Instal**. Jika perlu, buka halaman versi uji dan pilih **Assets → Esteh-2.apk**. Tidak perlu login GitHub atau mengekstrak ZIP.
+Buka tautan dari HP, ketuk berkas APK, lalu pilih **Instal**. Di halaman rilis, pilih **Assets → Koen-Tji-Tea.apk**.
+
+## Pindah dari Esteh atau Esteh 2
+
+Versi uji menggunakan kunci sementara. Koen Tji Tea versi uji dipasang berdampingan dengan Esteh 2. Data masing-masing aplikasi terpisah.
+
+1. Di aplikasi lama, buka **Beranda → ikon folder → Buat cadangan**. Simpan berkas JSON di folder Unduhan.
+2. Di **Koen Tji Tea**, buka **Beranda → ikon folder → Pulihkan dari berkas**. Pilih JSON tadi, cek jumlah catatan, lalu konfirmasi. **Pemulihan mengganti seluruh data di aplikasi tujuan.** Lakukan sebelum mencatat transaksi baru.
+3. Cocokkan stok, transaksi, dan saldo sebelum menghapus aplikasi lama. Setelah cocok, lanjutkan transaksi di satu aplikasi saja.
+4. Kategori dari Esteh 2 tetap sama. Produk versi 1 masuk ke **Lainnya**. Gunakan **Produk → Pindah kategori** untuk memindahkan beberapa varian sekaligus.
 
 ## Tampilan dengan data contoh
 
-<img alt="beranda" src="docs/beranda.png" width="30%" /> <img alt="kasir" src="docs/kasir.png" width="30%" /> <img alt="konfirmasi" src="docs/konfirmasi.png" width="30%" />
+<img alt="Beranda Koen Tji Tea" src="docs/beranda.png" width="30%" /> <img alt="Tampilan kisi produk" src="docs/kisi.png" width="30%" /> <img alt="Koreksi transaksi kemarin" src="docs/kemarin.png" width="30%" />
+<img alt="Edit produk" src="docs/edit-produk.png" width="30%" /> <img alt="Kasir" src="docs/kasir.png" width="30%" /> <img alt="Edit penjualan" src="docs/edit-penjualan.png" width="30%" />
 
-## Pindah dari versi 1
+## Mengatur produk
 
-Versi uji sebelumnya memakai kunci penandatanganan sementara. Esteh 2 memiliki ID aplikasi sendiri sehingga bisa dipasang berdampingan dengan Esteh lama. Kedua aplikasi menyimpan data terpisah.
+- Di **Produk → Tambah produk**, pilih kategori dan isi nama, harga jual, modal per gelas, dan stok. Nama varian boleh sama di kategori berbeda.
+- Pilih foto dari galeri atau gunakan gambar bawaan kategori. Salinan kecil foto disimpan di HP dan ikut dicadangkan. Ketuk produk untuk mengganti atau menghapus fotonya.
+- Gunakan ikon kisi atau daftar untuk mengubah tampilan katalog. Aplikasi mengingat pilihan ini. Matikan **Tampil di kasir** untuk menyembunyikan produk sementara.
+- Ketuk **+ Stok** untuk menambah stok. Mengubah angka stok lewat formulir produk akan mengganti jumlah yang tersedia.
+- **Hapus produk** meminta konfirmasi. Produk tanpa riwayat dihapus permanen. Produk dengan riwayat masuk ke **Arsip** agar transaksi lama tetap bisa dikoreksi. Buka **Produk → Arsip → Pulihkan** untuk mengembalikannya.
 
-1. Di **Esteh lama**, buka **Beranda → ikon folder → Buat cadangan**. Simpan berkas JSON di folder Unduhan HP.
-2. Di **Esteh 2**, pilih **Pulihkan cadangan dari Esteh lama → Pulihkan dari berkas**. Pilih JSON tadi, periksa jumlah catatan dan konfirmasi. Pemulihan mengganti isi Esteh 2. Lakukan sebelum memasukkan data baru.
-3. Cek jumlah produk, stok dan laporan. Jangan hapus aplikasi lama sampai semua data sesuai. Gunakan satu aplikasi untuk transaksi berikutnya agar pembukuan tidak terpisah.
-4. Produk lama masuk ke **Lainnya**. Buka **Produk → Pindah kategori**, pilih beberapa varian sekaligus, lalu pilih tujuannya. Riwayat lama tetap memakai kategori Lainnya karena versi 1 tidak merekam kategori atau nomor pesanan.
+## Mengoreksi pembukuan
 
-## Cara pakai
+1. Buka **Kas → Kemarin**. Gunakan panah atau kalender untuk memilih tanggal lain.
+2. Ketuk ikon pensil di samping catatan aktif. Untuk penjualan, sesuaikan produk, jumlah, harga, modal, tanggal, atau catatan. Untuk transaksi kas, ubah jenis pemasukan atau pengeluaran, kategori, nominal, tanggal, atau catatan.
+3. Cek total dan perubahan stok, lalu ketuk **Simpan**. Koreksi mengganti baris lama. Perubahan harga dan modal di sini hanya berlaku untuk transaksi tersebut. Jika tanggal berganti bulan, laporan dan CSV mengikuti tanggal baru.
+4. Untuk transaksi yang belum tercatat, pilih **+ Penjualan**, **+ Pemasukan**, atau **+ Pengeluaran** pada tanggal yang dituju. Tambah penjualan menggunakan harga dan modal saat ini sebagai nilai awal. Periksa angkanya untuk transaksi lama.
 
-| Menu | Panduan |
-| --- | --- |
-| Produk → Kategori | Pilih Es Teh, Kopi, Pop Ice atau Lainnya. Tambah kategori, ubah nama dan pilih gambar minuman. Kategori yang sudah kosong bisa dihapus, kecuali Lainnya. |
-| Produk → Tambah produk | Pilih kategori, lalu isi nama varian, harga jual, modal dan stok. Nama varian boleh sama di dua kategori berbeda. |
-| Produk → + Stok | Tambah persediaan. Untuk mengganti jumlah atau menonaktifkan produk, ketuk kartu produk. Stok dihitung per varian dalam gelas siap jual. |
-| Kasir | Cari varian, gunakan tombol tambah dan kurang atau ketuk kartu untuk mengetik jumlah. Pesanan bisa mencampur kategori. Cek jumlah sebelum menekan Simpan. |
-| Rekap harian | Pilih tanggal. Jika 12 gelas sudah tercatat dari total 30, masukkan **18**. Rekap menambah jumlah terjual dan mengurangi stok yang tersedia sekarang. |
-| Kas | Penjualan masuk otomatis. Pilih tanggal untuk mencatat pemasukan lain atau pengeluaran. |
-| Laporan | Pilih bulan untuk melihat penjualan per kategori, varian dan margin. Ekspor CSV mencakup tanggal 1 sampai hari terakhir bulan yang dipilih. |
+Penjualan mengurangi stok yang tersedia sekarang. Jika jumlah dikurangi, selisihnya dikembalikan. Jika produk diganti, stok produk lama dikembalikan dan stok produk pengganti dikurangi dalam satu transaksi. Perubahan ditolak jika stok kurang.
 
-## Pembatalan
+## Kasir dan pembatalan
 
-- **Belum disimpan** — tekan ikon tempat sampah di samping total keranjang, lalu **Kosongkan**. Kas dan stok belum berubah.
-- **Sudah disimpan** — buka riwayat di **Kas** atau **Laporan**. Ketuk baris transaksi dan pilih **Batalkan transaksi**. Untuk pesanan dengan beberapa item aktif, pilih **Item ini** atau **Satu pesanan**. Isi alasan jika perlu dan cek dampaknya sebelum menekan **Ya, batalkan**. Pesanan lama dari versi 1 hanya bisa dibatalkan per baris.
-- **Setelah dibatalkan** — penjualan mengembalikan stok item terkait sekali saja. Catatan batal tetap bisa dilihat dengan filter **Dibatalkan** dan tidak bisa diedit lagi. Kas, margin, grafik dan rekap mengoreksi periode transaksi asal. Fitur ini hanya mengubah pembukuan di HP.
-- **Salah jumlah** — pilih **Edit catatan** untuk mengoreksi jumlah. Stok disesuaikan berdasarkan selisih. Menghapus catatan menghilangkan baris secara permanen, sedangkan pembatalan mempertahankan jejak transaksi.
+- **Kasir** mendukung beberapa kategori dalam satu pesanan. Tekan tombol tambah atau kurang, atau ketuk kartu untuk mengetik jumlah. Ikon tempat sampah mengosongkan keranjang yang belum disimpan.
+- **Kasir → Rekap harian** menambahkan penjualan pada tanggal yang dipilih. Jika 12 gelas sudah tercatat dari total 30, masukkan 18 gelas.
+- Untuk membatalkan transaksi tersimpan, ketuk baris di **Kas** atau **Laporan**, lalu pilih **Batalkan transaksi**. Pilih **Item ini** atau **Satu pesanan** bila tersedia. Cek dampaknya dan ketuk **Ya, batalkan**.
+- Pembatalan mengembalikan stok sekali saja. Catatan batal tetap ada di filter **Dibatalkan** dan terkunci dari pengeditan. **Hapus catatan** menghilangkan baris aktif secara permanen.
 
-## Membaca laporan dan menjaga data
+## Laporan dan cadangan
 
 - **Selisih kas** = penjualan + pemasukan lain − pengeluaran yang dicatat. Menambah stok tidak otomatis mencatat belanja.
-- **Margin kotor** = jumlah terjual × (harga jual − modal per gelas) untuk setiap baris penjualan aktif, lalu dijumlahkan. Modal kosong dianggap nol. Perubahan harga, modal atau kategori berikutnya tidak mengubah riwayat.
-- **CSV** memakai UTF-8 dengan pemisah koma dan nominal rupiah bulat. Setiap varian terjual punya baris sendiri. Baris batal memakai jumlah, pemasukan dan pengeluaran nol, disertai status, waktu dan alasan pembatalan.
-- **Cadangan JSON** menyimpan seluruh kategori, produk, stok dan transaksi. Simpan secara pribadi karena berkas tidak dienkripsi. Buat cadangan di luar folder aplikasi sebelum mengganti HP atau versi uji. CSV tidak bisa dipakai untuk memulihkan stok.
+- **Margin kotor** dihitung dari jumlah terjual × (harga jual − modal per gelas) untuk setiap penjualan aktif. Modal kosong dihitung nol.
+- **Laporan → Ekspor CSV** mencakup satu bulan yang dipilih. Format UTF-8, pemisah koma, dan nominal rupiah bulat. Baris batal memiliki jumlah, pemasukan, dan pengeluaran nol beserta waktu dan alasan pembatalan. Ekspor ulang jika ada koreksi setelah berkas dibuat.
+- **Cadangan JSON** menyimpan kategori, produk, foto, arsip, stok, dan transaksi. Simpan secara pribadi karena berkas tidak dienkripsi. CSV tidak bisa dipakai untuk memulihkan data.
 
 ## Pengembangan
 
-GitHub Actions memakai JDK 17, Gradle 8.10.2 dan SDK 35. Di lingkungan yang sudah memasang ketiganya, jalankan `gradle assembleDebug testDebugUnitTest`. Pengujian memakai Room in-memory dengan Robolectric.
+GitHub Actions memakai JDK 17, Gradle 8.10.2 dan SDK 35. Di lingkungan yang sudah memasang ketiganya, jalankan `gradle assembleDebug testDebugUnitTest`. Pengujian memakai Room dan Robolectric. Kode mempertahankan ID paket produksi dan nama database lama. Varian uji memakai akhiran `.koentji`.
 
-Untuk APK rilis yang bisa diperbarui, pemilik repo perlu menyimpan kunci penandatanganan tetap secara pribadi. Atur empat **Actions secrets** di pengaturan repo.
+Untuk rilis dengan kunci tetap, atur empat **Actions secrets** di pengaturan repo.
 
 | Nama | Isi |
 | --- | --- |
@@ -58,4 +64,4 @@ Untuk APK rilis yang bisa diperbarui, pemilik repo perlu menyimpan kunci penanda
 | `ESTEH_KEY_ALIAS` | Alias kunci |
 | `ESTEH_KEY_PASSWORD` | Kata sandi kunci |
 
-Jangan unggah kunci, kata sandi, cadangan atau data usaha ke repo publik. Setelah konfigurasi lengkap, jalankan lagi workflow untuk menghasilkan `Esteh.apk`. Gunakan kunci yang sama untuk seluruh rilis berikutnya.
+Jangan unggah kunci, kata sandi, cadangan atau data usaha ke repo publik. Gunakan kunci yang sama untuk seluruh rilis produksi berikutnya.

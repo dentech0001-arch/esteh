@@ -1,4 +1,4 @@
-name: Unduhan langsung Esteh 2.0.0
+name: Unduhan langsung Koen Tji Tea 2.1.0
 on:
   push:
     branches: [main]
@@ -11,33 +11,37 @@ jobs:
   publish:
     if: github.repository == 'dentech0001-arch/esteh' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     permissions:
       actions: read
       contents: write
     env:
       GH_REPO: dentech0001-arch/esteh
-      TAG: v2.0.0-uji
-      APK_SHA: 30a5726a715da7991a0f33ec4336852fb66c28b06e592ae0ab88ba9888bf2ede
+      TAG: v2.1.0-uji
+      NAME: Koen-Tji-Tea.apk
+      BUILD_RUN: '53299547063'
+      BUILD_COMMIT: '944191d481a4f8618ae9c00683865c92fe5e2bc5'
+      APK_SHA: '17595b891e55b11e5335faf5ca28e2792df2dec1e154b618961782037758cd92'
     steps:
-      - name: Publish the verified APK from the original build without re-signing
+      - name: Publish the exact tested APK without re-signing
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh run download 52469213764 --name Esteh-Android
+            test "$(gh run view "$BUILD_RUN" --json headSha,conclusion --jq '.headSha + " " + .conclusion')" = "$BUILD_COMMIT success"
+            gh run download "$BUILD_RUN" --name Esteh-Android
             echo "$APK_SHA  Esteh-Uji.apk" | sha256sum -c -
-            mv Esteh-Uji.apk Esteh-2.apk
-            gh release create "$TAG" Esteh-2.apk --prerelease \
+            mv Esteh-Uji.apk "$NAME"
+            gh release create "$TAG" "$NAME" --prerelease \
               --target "$GITHUB_SHA" \
-              --title 'Esteh 2.0.0 · Versi uji Android' \
-              --notes 'Unduh Esteh-2.apk untuk Android 8.0 atau lebih baru. Kini ada filter kategori, pindah varian sekaligus, pembatalan per item atau pesanan, dan laporan per kategori. Bisa dipasang berdampingan dengan Esteh lama. Gunakan ikon folder untuk membuat cadangan JSON dari aplikasi lama lalu pulihkan di Esteh 2 sebelum bertransaksi. Versi uji memakai kunci sementara. Build Android dari c299b2b8e5f96e6c952ae716cd3aefb7612b6183.'
+              --title 'Koen Tji Tea 2.1.0 · Versi uji Android' \
+              --notes 'Unduh Koen-Tji-Tea.apk untuk Android 8.0 atau lebih baru. Ada logo dan layar pembuka baru, foto produk, tampilan daftar dan kisi, arsip produk, serta koreksi pembukuan lewat Kas → Kemarin atau kalender. Bisa dipasang berdampingan dengan Esteh 2. Untuk pindah data, buat cadangan JSON di aplikasi lama, lalu pulihkan di Koen Tji Tea sebelum mulai mencatat transaksi. Pemulihan mengganti data di aplikasi tujuan. Versi uji menggunakan kunci sementara.'
           fi
-      - name: Check the public download without GitHub credentials
+      - name: Verify the unauthenticated download
         run: |
           set -euo pipefail
-          url="https://github.com/$GH_REPO/releases/download/$TAG/Esteh-2.apk"
+          url="https://github.com/$GH_REPO/releases/download/$TAG/$NAME"
           for attempt in 1 2 3 4 5; do
             if curl --disable -fsSL --max-time 40 "$url" -o public.apk; then
               echo "$APK_SHA  public.apk" | sha256sum -c -
